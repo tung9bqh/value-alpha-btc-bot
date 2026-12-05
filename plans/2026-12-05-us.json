@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-05",
+  "session": "us",
+  "posted_at": 1796472050,
+  "expires_at": 1796520600,
+  "direction": "SHORT",
+  "lo": 43470,
+  "hi": 43550,
+  "entry": 43510.0,
+  "sl": 44053.88,
+  "tp1": 43074.9,
+  "tp2": 42813.84,
+  "cancel": 43836.33,
+  "message_ids": [
+    1693
+  ],
+  "alerts_sent": [
+    "skipped@1796472000"
+  ],
+  "recap_sent": false,
+  "result": null
+}
