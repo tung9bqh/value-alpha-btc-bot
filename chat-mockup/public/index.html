@@ -257,11 +257,17 @@ button:disabled{opacity:.45;cursor:default}
 .chip:not(:has(.av)){padding-right:9px}
 .chip b{font-size:14px;font-weight:600}
 .out .chip{background:color-mix(in srgb,var(--txt-out) 20%,transparent);color:inherit}
-.bubble.media{padding:3px}
-.bubble.media img{display:block;width:100%;border-radius:15px}
-.bubble.media .cap{padding:4px 9px 3px}
+.bubble.media{padding:0}                                   /* ảnh tràn hết bong bóng, không viền */
+.bubble.media img{display:block;width:100%;border-radius:inherit}
+.bubble.media:not(.nocap) img,.bubble.media.named img{border-bottom-left-radius:0;border-bottom-right-radius:0}
+.bubble.media.named img{border-top-left-radius:0;border-top-right-radius:0}
+.bubble.media .cap{padding:6px 12px 7px}
+.bubble.media .name{padding:6px 12px 4px}
+.bubble.media.nocap:not(.named){background:none}           /* ảnh không chú thích: không nền, không đuôi */
+.bubble.media.nocap .tail{display:none}
+.out.last .bubble.media.nocap{border-bottom-right-radius:18px}
+.in.last .bubble.media.nocap{border-bottom-left-radius:18px}
 .bubble.media.nocap .meta{right:9px;bottom:9px;background:rgba(0,0,0,.45);padding:2px 7px;border-radius:10px;color:#fff}
-.bubble.media .name{padding:2px 9px 3px}
 .sticker{position:relative;max-width:62%}
 .sticker img{display:block;width:190px;max-width:100%}
 .sticker .emo{font-size:120px;line-height:1.15}
@@ -976,7 +982,7 @@ function renderMsgs(){
       body=`<div class="sticker">${m.img?`<img src="${m.img}" alt="">`:`<div class="emo">${esc(m.text||'🙂')}</div>`}<span class="meta">${meta}</span></div>`;
     }else if(m.type==='image'){
       const cap=(m.text||'').trim()!==''||reacts;
-      body=`<div class="bubble media${cap?'':' nocap'}" style="width:min(270px,78%)">${nameH}${m.img?`<img src="${m.img}" alt="">`:'<div style="height:180px;display:flex;align-items:center;justify-content:center;opacity:.5">[Chưa chọn ảnh]</div>'}${cap?`<div class="cap">${m.text?`<div class="txt">${esc(m.text)}${reacts?'':spacer}</div>`:''}${reacts?`<div class="reacts">${reacts}${spacer}</div>`:''}</div>`:''}<span class="meta">${meta}</span>${tail}</div>`;
+      body=`<div class="bubble media${cap?'':' nocap'}${nameH?' named':''}" style="width:min(300px,80%)">${nameH}${m.img?`<img src="${m.img}" alt="">`:'<div style="height:180px;display:flex;align-items:center;justify-content:center;opacity:.5">[Chưa chọn ảnh]</div>'}${cap?`<div class="cap">${m.text?`<div class="txt">${esc(m.text)}${reacts?'':spacer}</div>`:''}${reacts?`<div class="reacts">${reacts}${spacer}</div>`:''}</div>`:''}<span class="meta">${meta}</span>${tail}</div>`;
     }else{
       body=`<div class="bubble">${nameH}${replyHTML(m,out)}<div class="txt">${esc(m.text)}${reacts?'':spacer}</div>${reacts?`<div class="reacts">${reacts}${spacer}</div>`:''}<span class="meta">${meta}</span>${tail}</div>`;
     }
