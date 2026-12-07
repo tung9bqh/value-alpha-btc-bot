@@ -82,6 +82,17 @@ button:disabled{opacity:.45;cursor:default}
 .li .who{font-weight:600;font-size:12.5px;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .li .sn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .li .tm{color:var(--ui-mute);font-size:12px}
+#list.msel-mode .li{grid-template-columns:auto auto 1fr auto}
+.li .ck{font-size:15px;line-height:1;color:var(--ui-mute)}
+.li.picked{background:#173a35}.li.picked .ck{color:#4dd0c0}
+.bulkbar{margin-top:10px;padding:10px;border:1px solid #2c5a52;border-radius:12px;background:#121a1a;display:grid;gap:8px}
+.bulkbar .bulk-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.bulkbar fieldset{margin:0}
+.bulkbar .crow button{padding:5px 9px;font-size:13px}
+.row.msel .bubble,.row.msel .sticker,.svc.msel span{box-shadow:0 0 0 2px #4dd0c0}
+#screen.exporting .row.msel .bubble,#screen.exporting .row.msel .sticker,#screen.exporting .svc.msel span{box-shadow:none}
+.topline{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center}
+#acctSlot:empty{display:none}
 #form{margin-top:12px;display:grid;gap:8px}
 .pcard{display:flex;gap:10px;padding:10px;border:1px solid var(--ui-line);border-radius:10px;margin-bottom:8px;background:var(--ui-input)}
 .pcard .pf{flex:1;display:grid;gap:6px}
@@ -337,10 +348,13 @@ button:disabled{opacity:.45;cursor:default}
 <div class="app">
   <section class="stage">
     <div class="stage-top">
+    <div class="topline">
     <div class="vswitch" role="tablist" aria-label="Chọn màn hình">
       <button data-v="chat" class="on" role="tab">💬 Màn hình chat</button>
       <button data-v="list" role="tab">📋 Danh sách chat</button>
       <button data-v="wm" role="tab">🛡 Chống copy</button>
+    </div>
+    <div id="acctSlot"></div>
     </div>
     <div class="toolbar">
       <button id="btnUndo" title="Hoàn tác (Ctrl/⌘+Z)" disabled>↶ Hoàn tác</button>
@@ -486,6 +500,23 @@ button:disabled{opacity:.45;cursor:default}
       <div class="row-btns">
         <button id="addMsg">＋ Thêm tin nhắn</button>
         <button id="addDate">＋ Mốc ngày / thông báo</button>
+        <button id="bulkToggle" title="Chọn nhiều tin để dời giờ cùng lúc">☑ Chọn nhiều tin</button>
+      </div>
+      <div class="bulkbar" id="bulkBar" hidden>
+        <div class="bulk-top"><b id="bulkCount">Chưa chọn tin nào</b>
+          <span class="row-btns" style="margin:0"><button id="bulkAll">Chọn tất cả</button><button id="bulkFrom" title="Chọn từ tin vừa bấm tới cuối hội thoại">Từ đây tới cuối</button><button id="bulkNone">Bỏ chọn</button><button id="bulkExit">✓ Xong</button></span></div>
+        <p class="hint" style="margin:0">Bấm vào tin trong danh sách hoặc trong khung chat để chọn / bỏ chọn · giữ <b>Shift</b> để chọn cả một dải.</p>
+        <fieldset><legend>🕑 Dời giờ các tin đã chọn</legend>
+          <div class="crow"><button data-shift="-10">−10′</button><button data-shift="-5">−5′</button><button data-shift="-1">−1′</button>
+            <button data-shift="1">+1′</button><button data-shift="5">+5′</button><button data-shift="10">+10′</button></div>
+          <div class="crow" style="margin-top:6px"><label style="display:flex;align-items:center;gap:6px;margin:0">Dời <input type="number" id="bulkMin" value="30" step="1" style="width:80px;margin:0"> phút</label>
+            <button id="bulkShift" class="primary" title="Số âm để lùi giờ">Áp dụng</button></div>
+        </fieldset>
+        <fieldset><legend>🔢 Đánh lại giờ liên tiếp</legend>
+          <div class="crow"><label style="display:flex;align-items:center;gap:6px;margin:0">Bắt đầu <input id="bulkStart" placeholder="14:16" style="width:80px;margin:0"></label>
+            <label style="display:flex;align-items:center;gap:6px;margin:0">mỗi tin cách <input type="number" id="bulkStep" value="1" min="0" style="width:64px;margin:0"> phút</label>
+            <button id="bulkRenum" class="primary">Áp dụng</button></div>
+        </fieldset>
       </div>
       <div id="form"></div>
     </div>
@@ -551,6 +582,7 @@ button:disabled{opacity:.45;cursor:default}
     <tr><td class="ic">↶</td><td><b>Hoàn tác / Làm lại</b>Quay lại hoặc làm lại thao tác vừa rồi (Ctrl/⌘+Z, Ctrl/⌘+Shift+Z). Nhớ 50 bước cho mỗi cuộc chat.</td></tr>
     <tr><td class="ic">⬇</td><td><b>Xuất ảnh PNG</b>Chọn ở ô bên cạnh: “phần đang hiển thị” (đúng như đang thấy), “toàn bộ – chia nhiều ảnh” (giữ tỷ lệ khung, ảnh sau nối tiếp ảnh trước, không cắt đôi tin nhắn) hoặc “toàn bộ – 1 ảnh dài”. Trên điện thoại, nhấn giữ ảnh để lưu.</td></tr>
     <tr><td class="ic">👤</td><td><b>Nhóm hay cá nhân</b>Tab “Giao diện &amp; dữ liệu” → “Loại cuộc trò chuyện”. Cá nhân (1-1): giống Telegram, tin của người kia không hiện tên và avatar bên trái, avatar trên thanh tiêu đề là avatar của người chat cùng. Nhóm: hiện tên và avatar người gửi.</td></tr>
+    <tr><td class="ic">🕑</td><td><b>Dời giờ hàng loạt</b>Tab “Tin nhắn” → “☑ Chọn nhiều tin”. Bấm vào tin (trong danh sách hoặc khung chat) để chọn, giữ Shift để chọn một dải, hoặc “Chọn tất cả” / “Từ đây tới cuối”. Sau đó: dời +/− số phút, hoặc “Đánh lại giờ liên tiếp” (bắt đầu lúc HH:MM, mỗi tin cách N phút). Mốc ngày được bỏ qua. Một lần áp dụng = một bước Hoàn tác.</td></tr>
     <tr><td class="ic">🖱️</td><td><b>Chuột phải lên khung chat</b>Mở menu nhanh: “Copy ảnh” (dán thẳng vào Telegram, Zalo, Word…), “Lưu ảnh (PNG)” và “Gắn watermark”. Ảnh là phần khung đang hiển thị, đúng kích thước gốc. Giữ Shift + chuột phải nếu cần menu của trình duyệt.</td></tr>
     <tr><td class="ic">🔍</td><td><b>Kích thước khung xem</b>Mặc định “Vừa màn hình”: khung chat tự thu nhỏ để thấy trọn cả khung mà không phải cuộn; ô soạn tin nằm ngay bên phải. Có thể chọn 100%/90%/80%… Chỉ ảnh hưởng phần xem trước, ảnh xuất luôn đúng kích thước gốc.</td></tr>
     <tr><td class="ic">⤒</td><td><b>Thanh cuộn</b>Vạch mảnh ở mép phải khung chat, chỉ hiện khi rê chuột vào khung hoặc khi đang cuộn. Kéo vạch hoặc bấm vào thanh để nhảy tới vị trí; ⤒ lên đầu, ⤓ xuống cuối. Thanh này không xuất hiện trong ảnh xuất.</td></tr>
@@ -710,26 +742,48 @@ let S=sample(), sel=null, composeFrom='me', ready=false, wq=Promise.resolve();
 const note=t=>{$('#saveNote').textContent=t};
 const curChat=()=>W.chats.find(c=>c.id===W.current);
 
+/* Ảnh lưu riêng một lần (theo mã băm nội dung); dữ liệu chat và lịch sử hoàn tác chỉ chứa mã tham chiếu "imgref:<mã>".
+   Nhờ vậy 50 bước hoàn tác không còn nhân bản ảnh 50 lần, và mỗi lần tự lưu chỉ ghi phần chữ. */
+const IMG=new Map(), IMGKEY=new Map(), imgStored=new Set();
+function hashStr(str){let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0,ch;i<str.length;i++){ch=str.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}
+  h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+  return (4294967296*(2097151&h2)+(h1>>>0)).toString(36)}
+function imgKey(u){let k=IMGKEY.get(u);if(!k){k=hashStr(u)+u.length.toString(36);IMGKEY.set(u,k);if(!IMG.has(k)) IMG.set(k,u)}return k}
+const pack=o=>JSON.stringify(o,(k,v)=>typeof v==='string'&&v.length>200&&v.startsWith('data:image/')?'imgref:'+imgKey(v):v);
+const unpack=j=>JSON.parse(j,(k,v)=>typeof v==='string'&&v.startsWith('imgref:')?(IMG.get(v.slice(7))??''):v);
+const refsOf=j=>[...new Set((j.match(/imgref:[0-9a-z]+/g)||[]).map(x=>x.slice(7)))];
+async function storeImgs(j){for(const k of refsOf(j)) if(!imgStored.has(k)&&IMG.has(k)){await DB.set('img:'+k,IMG.get(k));imgStored.add(k)}}
+async function saveChatData(id,obj){const j=pack(obj);await storeImgs(j);await DB.set('chat:'+id,j)}
+async function loadChatData(id){
+  const raw=await DB.get('chat:'+id);if(raw==null) return null;
+  const j=typeof raw==='string'?raw:JSON.stringify(raw);           // bản cũ: ảnh nằm thẳng trong dữ liệu – vẫn đọc được
+  for(const k of refsOf(j)){
+    if(!IMG.has(k)){const u=await DB.get('img:'+k);if(typeof u==='string'){IMG.set(k,u);IMGKEY.set(u,k)}}
+    if(IMG.has(k)) imgStored.add(k);
+  }
+  return sanitize(unpack(j));
+}
+
 /* Lưu tự động + lịch sử Hoàn tác / Làm lại */
-let saveT, hist=[], fut=[], lastJ=JSON.stringify(S);
+let saveT, hist=[], fut=[], lastJ=pack(S);
 function persist(j){
   if(!ready) return;
   const id=W.current, meta=curChat(); if(meta) meta.updated=Date.now();
-  wq=wq.then(()=>DB.set('chat:'+id,j)).then(()=>DB.set('index',W))
-    .then(()=>{note((avWarn?'⚠ Không tải được ảnh chụp (cần Internet) – đã dùng avatar minh hoạ · ':'')+'Đã tự lưu · '+new Date().toLocaleTimeString());avWarn=false})
+  wq=wq.then(()=>storeImgs(j)).then(()=>DB.set('chat:'+id,j)).then(()=>DB.set('index',W))
+    .then(()=>{note((avWarn?'⚠ Không tải được ảnh chụp – đã dùng avatar minh hoạ · ':'')+'Đã tự lưu · '+new Date().toLocaleTimeString());avWarn=false})
     .catch(e=>note('⚠ Không lưu được ('+(e&&(e.name||e.message)||e)+'). Hãy “Xuất sao lưu” để giữ dữ liệu.'));
 }
 window.addEventListener('pagehide',()=>commit());
 document.addEventListener('visibilitychange',()=>{if(document.hidden) commit()});
 function commit(){
   clearTimeout(saveT);
-  const j=JSON.stringify(S); if(j===lastJ) return;
+  const j=pack(S); if(j===lastJ) return;
   hist.push(lastJ); if(hist.length>50) hist.shift(); fut=[]; lastJ=j; persist(j); updUndo();
 }
 function save(){clearTimeout(saveT);saveT=setTimeout(commit,350)}
 function travel(from,to){
   commit(); if(!from.length) return;
-  to.push(lastJ); lastJ=from.pop(); S=JSON.parse(lastJ); persist(lastJ);
+  to.push(lastJ); lastJ=from.pop(); S=unpack(lastJ); persist(lastJ);
   if(!getMsg(sel)) sel=null; renderAllUI('auto');
 }
 const undo=()=>travel(hist,fut), redo=()=>travel(fut,hist);
@@ -885,23 +939,31 @@ function bulkRandomNames(){
    Không lấy ảnh đại diện của người thật trên mạng xã hội. Không có mạng → dùng avatar minh hoạ. */
 let avStyle='photo';
 try{avStyle=localStorage.getItem('cms:avstyle')||'photo'}catch(e){}
-function photoAvatar(){
+function fetchAvatar(url){
   return new Promise(async(res,rej)=>{
-    const ctl=new AbortController(), t=setTimeout(()=>ctl.abort(),8000);
+    const ctl=new AbortController(), t=setTimeout(()=>{ctl.abort();rej(new Error('timeout'))},10000);
     try{
-      const r=await fetch(`https://picsum.photos/seed/${uid()}/320/320`,{signal:ctl.signal,mode:'cors'});
+      const r=await fetch(url,{signal:ctl.signal});
       if(!r.ok) throw new Error('HTTP '+r.status);
       const bl=await r.blob();if(!/^image\//.test(bl.type)) throw new Error('not image');
-      readImg(new File([bl],'avatar.jpg',{type:bl.type}),256,res);
-    }catch(e){rej(e)}finally{clearTimeout(t)}
+      readImg(new File([bl],'avatar.jpg',{type:bl.type}),256,u=>{clearTimeout(t);res(u)});
+    }catch(e){clearTimeout(t);rej(e)}
   });
+}
+async function photoAvatar(){
+  const seed=uid().slice(1), srcs=[];
+  // 1) qua máy chủ của chính app (/avatar) → cùng tên miền nên trình chặn quảng cáo không chặn; 2) tải thẳng kho ảnh
+  if(/^https?:$/.test(location.protocol)) srcs.push('/avatar?seed='+seed);
+  srcs.push(`https://picsum.photos/seed/${seed}/320/320`);
+  let err;for(const u of srcs){try{return await fetchAvatar(u)}catch(e){err=e}}
+  throw err;
 }
 let avBusy=0, avWarn=false;
 async function randomAvatar(){
   if(avStyle!=='photo') return illusAvatar();
   avBusy++;note('⏳ Đang tải ảnh avatar ngẫu nhiên…');document.body.style.cursor='progress';
   try{const u=await photoAvatar();note('Đã tải ảnh avatar.');return u}
-  catch(e){avWarn=true;note('⚠ Không tải được ảnh chụp (cần Internet) – đã dùng avatar minh hoạ thay thế.');return illusAvatar()}
+  catch(e){avWarn=true;note('⚠ Không tải được ảnh chụp (mạng hoặc trình chặn quảng cáo) – đã dùng avatar minh hoạ thay thế.');return illusAvatar()}
   finally{if(--avBusy<=0){avBusy=0;document.body.style.cursor=''}}
 }
 const LICON={
@@ -914,6 +976,7 @@ const LICON={
   compose:'<svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z M14 6l4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>'
 };
 let lsel=null, view='chat';
+let mselMode=false, mselAnchor=null;const msel=new Set();
 try{if(localStorage.getItem('cms:view')==='list') view='list'}catch(e){}
 const getL=id=>S.list.items.find(x=>x.id===id);
 function lPreviewText(it){return it.text||({photo:'Photo',call:'Canceled call',typing:'typing…',file:'File'}[it.type]||'')}
@@ -963,11 +1026,9 @@ function applyScreenVars(){
   else if(c.pattern){scr.style.setProperty('--pat',patternURL(c.patternColor));scr.style.setProperty('--patsize','260px')}
   else{scr.style.setProperty('--pat','none')}
 }
-function renderMsgs(){
-  const ms=S.messages, c=S.chat; let h='';
-  ms.forEach((m,i)=>{
-    const sc=m.id===sel?' sel':'';
-    if(m.type==='date'){h+=`<div class="svc${sc}" data-id="${m.id}"><span>${esc(m.text)}</span></div>`;return}
+function rowHTML(ms,i,c){
+    const m=ms[i], sc=(m.id===sel?' sel':'')+(msel.has(m.id)?' msel':'');
+    if(m.type==='date') return `<div class="svc${sc}" data-id="${m.id}"><span>${esc(m.text)}</span></div>`;
     const same=a=>a&&a.type!=='date'&&a.from===m.from;
     const first=!same(ms[i-1]), last=!same(ms[i+1]);
     const out=m.from==='me', p=person(m.from);
@@ -985,9 +1046,23 @@ function renderMsgs(){
     }else{
       body=`<div class="bubble">${nameH}${replyHTML(m,out)}<div class="txt">${esc(m.text)}${reacts?'':spacer}</div>${reacts?`<div class="reacts">${reacts}${spacer}</div>`:''}<span class="meta">${meta}</span>${tail}</div>`;
     }
-    h+=`<div class="row ${out?'out':'in'}${first?' first':''}${last?' last':''}${!out&&!showAv?' noav':''}${sc}" data-id="${m.id}">${showAv?`<div class="ava-slot">${last?avatarHTML(p,36):''}</div>`:''}${body}</div>`;
-  });
-  $('#msgs').innerHTML=h;
+    return `<div class="row ${out?'out':'in'}${first?' first':''}${last?' last':''}${!out&&!showAv?' noav':''}${sc}" data-id="${m.id}">${showAv?`<div class="ava-slot">${last?avatarHTML(p,36):''}</div>`:''}${body}</div>`;
+}
+function renderMsgs(){
+  const ms=S.messages, c=S.chat;
+  $('#msgs').innerHTML=ms.map((m,i)=>rowHTML(ms,i,c)).join('');
+}
+/* Vẽ lại riêng tin vừa sửa (và 2 tin kề bên, vì cách gộp nhóm phụ thuộc tin trước/sau) thay vì cả khung */
+function refreshRows(id){
+  if(view!=='chat'||wmOn) return renderPhone();
+  const ms=S.messages, i=ms.findIndex(m=>m.id===id);if(i<0) return renderPhone();
+  const sc=$('#scroller'), atBottom=sc.scrollHeight-sc.scrollTop-sc.clientHeight<6, st=sc.scrollTop;
+  for(let j=Math.max(0,i-1);j<=Math.min(ms.length-1,i+1);j++){
+    const el=$(`#msgs [data-id="${ms[j].id}"]`);if(!el) return renderPhone();
+    const t=document.createElement('template');t.innerHTML=rowHTML(ms,j,S.chat);el.replaceWith(t.content.firstElementChild);
+  }
+  sc.scrollTop=atBottom?sc.scrollHeight:st;
+  updateGrad();placeQbar();updRail();
 }
 function renderPhone(keep='auto'){
   const sc=$('#scroller');
@@ -1149,7 +1224,7 @@ $('#qbar').addEventListener('input',e=>{
     renderPhone();renderLlist();const f=$(`#lform [data-l="${lk}"]`);if(f) f.value=it[lk];save();return}
   if(!e.target.classList.contains('qtime')) return;
   const m=getMsg(sel);if(!m) return;
-  m.time=e.target.value;renderPhone();renderList();
+  m.time=e.target.value;refreshRows(m.id);refreshListItem(m.id);
   const f=$('#form [data-m="time"]');if(f) f.value=m.time;
   save();
 });
@@ -1201,12 +1276,18 @@ function deselect(){
 }
 
 /* ---------- message list + form ---------- */
+function liHTML(m){
+  const p=person(m.from);
+  const snip=m.type==='date'?`— ${m.text} —`:(m.type==='image'?'🖼 ':'')+(m.type==='sticker'&&!m.text?'[sticker]':'')+(m.text||'');
+  return `<div class="li${m.id===sel?' on':''}${msel.has(m.id)?' picked':''}" draggable="${mselMode?'false':'true'}" data-id="${m.id}">${mselMode?`<span class="ck" aria-hidden="true">${msel.has(m.id)?'☑':'☐'}</span>`:''}<span class="who" style="color:${m.type==='date'?'#999':(p.id==='me'?'#c9b6ff':p.color)}">${m.type==='date'?'Mốc':esc(p.name)}</span><span class="sn">${esc(snip)}</span><span class="tm">${esc(m.time||'')}</span></div>`;
+}
 function renderList(){
-  $('#list').innerHTML=S.messages.map(m=>{
-    const p=person(m.from);
-    const snip=m.type==='date'?`— ${m.text} —`:(m.type==='image'?'🖼 ':'')+(m.type==='sticker'&&!m.text?'[sticker]':'')+(m.text||'');
-    return `<div class="li${m.id===sel?' on':''}" draggable="true" data-id="${m.id}"><span class="who" style="color:${m.type==='date'?'#999':(p.id==='me'?'#c9b6ff':p.color)}">${m.type==='date'?'Mốc':esc(p.name)}</span><span class="sn">${esc(snip)}</span><span class="tm">${esc(m.time||'')}</span></div>`;
-  }).join('')||'<p class="hint" style="padding:8px 10px">Chưa có tin nhắn nào.</p>';
+  $('#list').classList.toggle('msel-mode',mselMode);
+  $('#list').innerHTML=S.messages.map(liHTML).join('')||'<p class="hint" style="padding:8px 10px">Chưa có tin nhắn nào.</p>';
+}
+function refreshListItem(id){
+  const m=getMsg(id), el=$(`#list [data-id="${id}"]`);if(!m||!el) return renderList();
+  const t=document.createElement('template');t.innerHTML=liHTML(m);el.replaceWith(t.content.firstElementChild);
 }
 const opts=(list,v)=>list.map(([k,l])=>`<option value="${esc(k)}"${k===v?' selected':''}>${esc(l)}</option>`).join('');
 function renderForm(){
@@ -1252,11 +1333,66 @@ function select(id,scroll){
   }
   renderQbar();
 }
-$('#list').addEventListener('click',e=>{const li=e.target.closest('.li');if(li) select(li.dataset.id,true)});
+$('#list').addEventListener('click',e=>{const li=e.target.closest('.li');if(!li) return;if(mselMode){pickMsg(li.dataset.id,e.shiftKey);return}select(li.dataset.id,true)});
+
+/* ---------- Chọn nhiều tin + dời giờ hàng loạt ---------- */
+function pickMsg(id,range){
+  const ms=S.messages;
+  if(range&&mselAnchor&&getMsg(mselAnchor)){
+    const a=ms.findIndex(m=>m.id===mselAnchor), b=ms.findIndex(m=>m.id===id);
+    for(let i=Math.min(a,b);i<=Math.max(a,b);i++) msel.add(ms[i].id);
+  }else{msel.has(id)?msel.delete(id):msel.add(id);mselAnchor=id}
+  updBulk();
+}
+function updBulk(){
+  for(const id of [...msel]) if(!getMsg(id)) msel.delete(id);
+  const n=msel.size, timed=S.messages.filter(m=>msel.has(m.id)&&m.type!=='date').length;
+  $('#bulkBar').hidden=!mselMode;
+  $('#bulkToggle').textContent=mselMode?'☑ Đang chọn nhiều tin':'☑ Chọn nhiều tin';
+  $('#bulkToggle').classList.toggle('primary',mselMode);
+  $('#bulkCount').textContent=n?`Đã chọn ${n} tin${n>timed?` (${n-timed} mốc ngày sẽ được bỏ qua)`:''}`:'Chưa chọn tin nào';
+  $$('#bulkBar [data-shift],#bulkShift,#bulkRenum').forEach(b=>{b.disabled=!timed});
+  renderList();
+  $$('#msgs [data-id]').forEach(el=>el.classList.toggle('msel',msel.has(el.dataset.id)));
+}
+function setMselMode(on){
+  mselMode=on;if(!on){msel.clear();mselAnchor=null}
+  else{if(sel){msel.add(sel);mselAnchor=sel}const f=getMsg(sel)||S.messages.find(m=>m.time);$('#bulkStart').value=f?.time||''}
+  updBulk();
+}
+function bulkApply(fn,label){
+  const list=S.messages.filter(m=>msel.has(m.id)&&m.type!=='date');if(!list.length) return;
+  list.forEach(fn);
+  renderPhone();renderList();renderForm();renderQbar();save();
+  $$('#msgs [data-id]').forEach(el=>el.classList.toggle('msel',msel.has(el.dataset.id)));
+  toast(`✅ ${label} cho ${list.length} tin – bấm ↶ Hoàn tác nếu cần`);
+}
+function bulkShift(n){
+  n=Math.round(+n);if(!n) return;
+  bulkApply(m=>{m.time=addMin(m.time||'00:00',n)},`Đã dời ${n>0?'+':''}${n} phút`);
+}
+$('#bulkToggle').onclick=()=>setMselMode(!mselMode);
+$('#bulkExit').onclick=()=>setMselMode(false);
+$('#bulkAll').onclick=()=>{S.messages.forEach(m=>msel.add(m.id));updBulk()};
+$('#bulkNone').onclick=()=>{msel.clear();mselAnchor=null;updBulk()};
+$('#bulkFrom').onclick=()=>{
+  const from=mselAnchor&&getMsg(mselAnchor)?mselAnchor:sel;   // mốc = tin vừa bấm chọn gần nhất
+  const i=Math.max(0,S.messages.findIndex(m=>m.id===from));
+  S.messages.slice(i).forEach(m=>msel.add(m.id));updBulk();
+};
+$('#bulkBar').addEventListener('click',e=>{const b=e.target.closest('[data-shift]');if(b) bulkShift(b.dataset.shift)});
+$('#bulkShift').onclick=()=>bulkShift($('#bulkMin').value);
+$('#bulkMin').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();bulkShift(e.target.value)}});
+$('#bulkRenum').onclick=()=>{
+  const st=$('#bulkStart').value.trim(), step=Math.max(0,Math.round(+$('#bulkStep').value||0));
+  if(!/^\d{1,2}:\d{2}$/.test(st)||+st.split(':')[0]>23||+st.split(':')[1]>59){alert('Giờ bắt đầu cần dạng HH:MM, ví dụ 14:16');$('#bulkStart').focus();return}
+  let k=0;bulkApply(m=>{m.time=addMin(st,step*k++)},`Đã đánh lại giờ từ ${st}, cách ${step} phút`);
+};
 $('#scroller').addEventListener('click',e=>{
   if(e.target.closest('[contenteditable]')) return;
   if(view==='list'){const lr=e.target.closest('[data-lid]');if(lr){if(lr.dataset.lid!==lsel) selectL(lr.dataset.lid,false)}else if(lsel) deselectL();return}
   const r=e.target.closest('[data-id]');
+  if(mselMode){if(r) pickMsg(r.dataset.id,e.shiftKey);return}
   if(r){if(r.dataset.id!==sel) select(r.dataset.id,false)} else if(sel) deselect();
 });
 $('#msgs').addEventListener('dblclick',e=>{
@@ -1279,7 +1415,8 @@ const form=$('#form');
 form.addEventListener('input',e=>{
   const k=e.target.dataset.m, m=getMsg(sel); if(!k||!m) return;
   m[k]=e.target.type==='checkbox'?e.target.checked:e.target.value;
-  renderPhone();renderList();save();
+  if(k==='type'){renderPhone();renderList()} else {refreshRows(m.id);refreshListItem(m.id)}
+  save();
   if(k==='from'||k==='type'){renderForm();renderQbar()}
 });
 form.addEventListener('change',e=>{
@@ -1733,7 +1870,7 @@ $('#expAll').onclick=async()=>{
   const chats=[];
   for(const c of W.chats){
     let d=null;
-    if(c.id===W.current) d=S; else {try{const raw=await DB.get('chat:'+c.id);d=typeof raw==='string'?JSON.parse(raw):raw}catch(e){}}
+    if(c.id===W.current) d=S; else {try{d=await loadChatData(c.id)}catch(e){}}
     if(d) chats.push({name:c.name,data:d});
   }
   const url=URL.createObjectURL(new Blob([JSON.stringify({type:'chat-mockup-backup',version:1,chats})],{type:'application/json'}));
@@ -1770,16 +1907,16 @@ function renderChatBar(){
 async function openChat(id){
   commit();await wq;
   let d=null;
-  try{const raw=await DB.get('chat:'+id);d=sanitize(typeof raw==='string'?JSON.parse(raw):raw)}catch(e){}
-  W.current=id;S=d||blankChat();sel=null;composeFrom='me';
-  hist=[];fut=[];lastJ=JSON.stringify(S);
+  try{d=await loadChatData(id)}catch(e){}
+  W.current=id;S=d||blankChat();sel=null;composeFrom='me';msel.clear();
+  hist=[];fut=[];lastJ=pack(S);
   DB.set('index',W).catch(()=>{});
   renderAllUI();renderChatBar();
 }
 async function addChat(data,name,open=true){
   commit();await wq;
   const id=uid();W.chats.push({id,name:name||data.chat.title||'Chat',updated:Date.now()});
-  try{await DB.set('chat:'+id,JSON.stringify(data));await DB.set('index',W)}
+  try{await saveChatData(id,data);await DB.set('index',W)}
   catch(e){alert('Không lưu được cuộc chat mới: '+(e&&(e.name||e.message)||e))}
   if(open) await openChat(id); else renderChatBar();
 }
@@ -1793,12 +1930,12 @@ $('#chatRen').onclick=()=>{
 };
 $('#chatDel').onclick=async()=>{
   const c=curChat();if(!c||!confirm(`Xoá cuộc chat “${c.name}”? Thao tác này không hoàn tác được.`)) return;
-  clearTimeout(saveT);lastJ=JSON.stringify(S);await wq;
+  clearTimeout(saveT);lastJ=pack(S);await wq;
   W.chats=W.chats.filter(x=>x!==c);
   await DB.del('chat:'+c.id).catch(()=>{});
   if(!W.chats.length){
     const id=uid();W.chats.push({id,name:'Cuộc trò chuyện 1',updated:Date.now()});
-    await DB.set('chat:'+id,JSON.stringify(blankChat())).catch(()=>{});
+    await saveChatData(id,blankChat()).catch(()=>{});
   }
   await openChat(W.chats[0].id);
 };
@@ -1810,7 +1947,7 @@ async function boot(){
       let old=null;try{old=sanitize(JSON.parse(localStorage.getItem(KEY)))}catch(e){}   // dữ liệu từ bản cũ
       const id=uid(), d=old||sample();
       idx={chats:[{id,name:d.chat.title||'Chat 1',updated:Date.now()}],current:id};
-      await DB.set('chat:'+id,JSON.stringify(d));await DB.set('index',idx);
+      await saveChatData(id,d);await DB.set('index',idx);
       if(old) try{localStorage.removeItem(KEY)}catch(e){}
     }
     idx.chats=idx.chats.filter(c=>c&&okId(c.id)).map(c=>({id:c.id,name:String(c.name??'Chat'),updated:+c.updated||0}));

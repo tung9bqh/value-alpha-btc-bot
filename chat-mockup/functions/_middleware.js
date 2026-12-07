@@ -294,6 +294,19 @@ export async function onRequest(context) {
     return new Response('Method not allowed', { status: 405 });
   }
 
+  /* ----- Avatar ảnh chụp ngẫu nhiên: tải hộ từ kho ảnh miễn phí (cùng tên miền với app nên không bị trình chặn quảng cáo chặn) ----- */
+  if (path === '/avatar') {
+    if (method !== 'GET') return new Response('Method not allowed', { status: 405 });
+    const fail = () => new Response('Avatar unavailable', { status: 502, headers: { 'Cache-Control': 'no-store' } });
+    const seed = (url.searchParams.get('seed') || '').replace(/[^a-z0-9]/gi, '').slice(0, 24) || randHex(6);
+    try {
+      const r = await fetch(`https://picsum.photos/seed/${seed}/320/320`, { redirect: 'follow' });
+      const ct = r.headers.get('Content-Type') || '';
+      if (!r.ok || !/^image\/(jpeg|png|webp)/.test(ct) || +(r.headers.get('Content-Length') || 0) > 3e6) return fail();
+      return new Response(r.body, { headers: { 'Content-Type': ct, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
+    } catch (e) { return fail(); }
+  }
+
   /* ----- App: chỉ trả về khi đã được duyệt; gắn thanh tài khoản nhỏ ----- */
   const res = await context.next();
   const headers = new Headers(res.headers);
@@ -305,5 +318,13 @@ padding:7px 12px;border-radius:20px;background:rgba(23,24,30,.95);border:1px sol
 font:12.5px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.4)">
 <span>👤 ${esc(session.name)}</span>${session.admin ? '<a href="/admin" style="color:#b49cff">Duyệt nhân viên</a>' : ''}
 <a href="/logout" style="color:#b49cff">Đăng xuất</a></div>`;
-  return new HTMLRewriter().on('body', { element(el) { el.append(bar, { html: true }); } }).transform(out);
+  // App có chỗ dành sẵn (#acctSlot, cạnh nút chọn màn hình) → đặt thanh tài khoản vào đó; nếu không có thì để nổi ở góc
+  const chip = `<div class="acct" style="display:inline-flex;gap:10px;align-items:center;padding:6px 12px;border-radius:18px;background:#17181e;
+border:1px solid #2a2c35;color:#c9cbd6;font-size:12.5px;white-space:nowrap"><span>👤 ${esc(session.name)}</span>${session.admin ? '<a href="/admin" style="color:#b49cff">Duyệt nhân viên</a>' : ''}
+<a href="/logout" style="color:#b49cff">Đăng xuất</a></div>`;
+  let placed = false;
+  return new HTMLRewriter()
+    .on('#acctSlot', { element(el) { placed = true; el.append(chip, { html: true }); } })
+    .on('body', { element(el) { el.onEndTag(end => { if (!placed) end.before(bar, { html: true }); }); } })
+    .transform(out);
 }

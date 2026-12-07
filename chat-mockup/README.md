@@ -11,7 +11,8 @@ không tải được app – việc chặn diễn ra trên máy chủ.
 | `public/index.html` | App (một file, chạy hoàn toàn trong trình duyệt) |
 | `functions/_middleware.js` | Đăng ký, đăng nhập, trang duyệt nhân viên, chặn truy cập |
 
-Trang có sẵn: `/register` (đăng ký) · `/login` (đăng nhập) · `/admin` (duyệt, chỉ quản trị viên) · `/logout`.
+Trang có sẵn: `/register` (đăng ký) · `/login` (đăng nhập) · `/admin` (duyệt, chỉ quản trị viên) · `/logout` ·
+`/avatar` (tải hộ một ảnh ngẫu nhiên từ Lorem Picsum cho nút 🎲, chỉ khi đã đăng nhập).
 
 ## Cài đặt lần đầu trên Cloudflare (khoảng 10 phút)
 
@@ -43,6 +44,13 @@ Trang có sẵn: `/register` (đăng ký) · `/login` (đăng nhập) · `/admin
 Trong app, tab **🛡 Chống copy** gắn watermark chéo (tự nhập chữ, chỉnh độ đậm / cỡ / góc / khoảng cách / màu) và cho
 thêm chữ ở vị trí bất kỳ lên ảnh. Ảnh đưa vào bằng "Lấy ảnh đang làm", chọn file, kéo-thả hoặc dán; xuất ra PNG đúng
 kích thước gốc. Mọi xử lý diễn ra trong trình duyệt, ảnh không được gửi lên máy chủ.
+
+## Lưu dữ liệu trong trình duyệt
+
+Mỗi cuộc chat lưu trong IndexedDB dưới khoá `chat:<id>`; ảnh lưu riêng một lần dưới khoá `img:<mã băm>` và dữ liệu
+chat chỉ giữ tham chiếu `imgref:<mã>`. Nhờ vậy lịch sử hoàn tác (50 bước) và mỗi lần tự lưu không nhân bản ảnh.
+Dữ liệu kiểu cũ (ảnh nằm thẳng trong chat) vẫn đọc được và tự chuyển sang kiểu mới ở lần lưu kế tiếp.
+"Xuất JSON" / "Xuất sao lưu" luôn chứa ảnh đầy đủ.
 
 ## Cập nhật app
 
