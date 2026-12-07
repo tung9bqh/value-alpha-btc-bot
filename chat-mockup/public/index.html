@@ -257,13 +257,12 @@ button:disabled{opacity:.45;cursor:default}
 .chip:not(:has(.av)){padding-right:9px}
 .chip b{font-size:14px;font-weight:600}
 .out .chip{background:color-mix(in srgb,var(--txt-out) 20%,transparent);color:inherit}
-.bubble.media{padding:0}                                   /* ảnh tràn hết bong bóng, không viền */
+.bubble.media{padding:0;border:.5px solid transparent}     /* viền mỏng 0.5px: nền bong bóng hiện qua viền trong suốt */
 .bubble.media img{display:block;width:100%;border-radius:inherit}
 .bubble.media:not(.nocap) img,.bubble.media.named img{border-bottom-left-radius:0;border-bottom-right-radius:0}
 .bubble.media.named img{border-top-left-radius:0;border-top-right-radius:0}
 .bubble.media .cap{padding:6px 12px 7px}
 .bubble.media .name{padding:6px 12px 4px}
-.bubble.media.nocap:not(.named){background:none}           /* ảnh không chú thích: không nền, không đuôi */
 .bubble.media.nocap .tail{display:none}
 .out.last .bubble.media.nocap{border-bottom-right-radius:18px}
 .in.last .bubble.media.nocap{border-bottom-left-radius:18px}
