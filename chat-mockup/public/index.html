@@ -129,6 +129,14 @@ button:disabled{opacity:.45;cursor:default}
 .emoji-grid button:hover{background:#2e3140}
 .save-note{font-size:12px;color:var(--ui-mute)}
 
+#ctxMenu{position:fixed;z-index:70;min-width:236px;background:#1b1c23;border:1px solid var(--ui-line);border-radius:12px;padding:5px;
+  box-shadow:0 14px 40px rgba(0,0,0,.55);display:flex;flex-direction:column;gap:1px}
+#ctxMenu button{justify-content:flex-start;width:100%;border:none;background:none;padding:8px 10px;border-radius:8px;font-size:13.5px}
+#ctxMenu button:hover,#ctxMenu button:focus-visible{background:#2e3140;outline:none}
+#ctxMenu .sep{height:1px;background:var(--ui-line);margin:4px 6px}
+#ctxMenu small{color:var(--ui-mute);font-size:11.5px;padding:3px 10px 5px}
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:80;max-width:calc(100vw - 32px);background:#1b1c23;border:1px solid var(--ui-line);
+  color:var(--ui-text);padding:9px 16px;border-radius:22px;font-size:13.5px;box-shadow:0 10px 30px rgba(0,0,0,.5);pointer-events:none;text-align:center}
 #modal,#help{position:fixed;inset:0;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
 #modal[hidden],#help[hidden]{display:none}
 .mbox{background:var(--ui-panel);border:1px solid var(--ui-line);border-radius:14px;padding:14px;max-height:100%;overflow:auto;display:grid;gap:10px;justify-items:center}
@@ -513,6 +521,15 @@ button:disabled{opacity:.45;cursor:default}
   </aside>
 </div>
 
+<div id="ctxMenu" role="menu" aria-label="Thao tác với ảnh khung chat" hidden>
+  <button role="menuitem" data-ctx="copy">📋 Copy ảnh</button>
+  <button role="menuitem" data-ctx="save">⬇ Lưu ảnh (PNG)</button>
+  <div class="sep"></div>
+  <button role="menuitem" data-ctx="wm">🛡 Gắn watermark (tab Chống copy)</button>
+  <small>Giữ Shift + chuột phải để mở menu của trình duyệt</small>
+</div>
+<div id="toast" role="status" hidden></div>
+
 <div id="modal" hidden><div class="mbox">
   <div id="mlist"></div>
   <div class="row-btns"><button class="primary" id="mAll" hidden>⬇ Tải tất cả</button><button id="mWm" title="Đưa ảnh sang tab Chống copy để gắn watermark">🛡 Gắn watermark</button><button id="mclose">Đóng</button></div>
@@ -529,6 +546,7 @@ button:disabled{opacity:.45;cursor:default}
     <tr><td class="ic">↶</td><td><b>Hoàn tác / Làm lại</b>Quay lại hoặc làm lại thao tác vừa rồi (Ctrl/⌘+Z, Ctrl/⌘+Shift+Z). Nhớ 50 bước cho mỗi cuộc chat.</td></tr>
     <tr><td class="ic">⬇</td><td><b>Xuất ảnh PNG</b>Chọn ở ô bên cạnh: “phần đang hiển thị” (đúng như đang thấy), “toàn bộ – chia nhiều ảnh” (giữ tỷ lệ khung, ảnh sau nối tiếp ảnh trước, không cắt đôi tin nhắn) hoặc “toàn bộ – 1 ảnh dài”. Trên điện thoại, nhấn giữ ảnh để lưu.</td></tr>
     <tr><td class="ic">👤</td><td><b>Nhóm hay cá nhân</b>Tab “Giao diện &amp; dữ liệu” → “Loại cuộc trò chuyện”. Cá nhân (1-1): giống Telegram, tin của người kia không hiện tên và avatar bên trái, avatar trên thanh tiêu đề là avatar của người chat cùng. Nhóm: hiện tên và avatar người gửi.</td></tr>
+    <tr><td class="ic">🖱️</td><td><b>Chuột phải lên khung chat</b>Mở menu nhanh: “Copy ảnh” (dán thẳng vào Telegram, Zalo, Word…), “Lưu ảnh (PNG)” và “Gắn watermark”. Ảnh là phần khung đang hiển thị, đúng kích thước gốc. Giữ Shift + chuột phải nếu cần menu của trình duyệt.</td></tr>
     <tr><td class="ic">🔍</td><td><b>Kích thước khung xem</b>Mặc định “Vừa màn hình”: khung chat tự thu nhỏ để thấy trọn cả khung mà không phải cuộn; ô soạn tin nằm ngay bên phải. Có thể chọn 100%/90%/80%… Chỉ ảnh hưởng phần xem trước, ảnh xuất luôn đúng kích thước gốc.</td></tr>
     <tr><td class="ic">⤒</td><td><b>Thanh cuộn</b>Vạch mảnh ở mép phải khung chat, chỉ hiện khi rê chuột vào khung hoặc khi đang cuộn. Kéo vạch hoặc bấm vào thanh để nhảy tới vị trí; ⤒ lên đầu, ⤓ xuống cuối. Thanh này không xuất hiện trong ảnh xuất.</td></tr>
     <tr><td class="ic">➤</td><td><b>Ô soạn tin</b>Chọn người gửi, chọn loại tin, chỉnh giờ rồi nhấn Gửi (hoặc Enter). Shift+Enter để xuống dòng.</td></tr>
@@ -1866,6 +1884,53 @@ $('#btnPng').onclick=async()=>{
 };
 $('#mWm').onclick=async()=>{$('#modal').hidden=true;await wmAddShots(lastShots);setView('wm')};
 
+/* ---------- Chuột phải lên khung chat: Copy ảnh / Lưu ảnh / Gắn watermark ---------- */
+let toastT;
+function toast(msg,ms=2400){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toastT);if(ms) toastT=setTimeout(()=>{t.hidden=true},ms)}
+const ctxMenu=$('#ctxMenu'), closeCtx=()=>{ctxMenu.hidden=true};
+$('.device').addEventListener('contextmenu',e=>{
+  if(e.shiftKey||e.target.closest('[contenteditable]')) return;   // Shift + chuột phải: menu gốc của trình duyệt
+  e.preventDefault();
+  ctxMenu.hidden=false;
+  ctxMenu.style.left=Math.max(6,Math.min(e.clientX,innerWidth-ctxMenu.offsetWidth-6))+'px';
+  ctxMenu.style.top=Math.max(6,Math.min(e.clientY,innerHeight-ctxMenu.offsetHeight-6))+'px';
+  ctxMenu.querySelector('button').focus({preventScroll:true});
+});
+document.addEventListener('pointerdown',e=>{if(!ctxMenu.hidden&&!e.target.closest('#ctxMenu')) closeCtx()},true);
+window.addEventListener('blur',closeCtx);window.addEventListener('resize',closeCtx);
+document.addEventListener('scroll',closeCtx,true);
+ctxMenu.addEventListener('keydown',e=>{
+  if(e.key!=='ArrowDown'&&e.key!=='ArrowUp') return;e.preventDefault();
+  const bs=[...ctxMenu.querySelectorAll('button')], i=bs.indexOf(document.activeElement);
+  bs[(i+(e.key==='ArrowDown'?1:-1)+bs.length)%bs.length].focus();
+});
+let shotBusy=false;
+const frameBlob=async()=>{const [u]=await captureShots('view');return (await fetch(u)).blob()};
+async function copyFrame(){
+  if(!navigator.clipboard||!window.ClipboardItem) throw new Error('Trình duyệt không hỗ trợ copy ảnh');
+  const pr=frameBlob();
+  // Safari cần ClipboardItem tạo ngay trong lúc bấm (nhận Promise); trình duyệt khác thì chờ ảnh xong rồi ghi
+  try{await navigator.clipboard.write([new ClipboardItem({'image/png':pr})])}
+  catch(e){const bl=await pr;await navigator.clipboard.write([new ClipboardItem({'image/png':bl})])}
+}
+ctxMenu.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-ctx]');if(!b) return;
+  closeCtx();if(shotBusy) return;shotBusy=true;
+  const act=b.dataset.ctx;
+  try{
+    toast('Đang tạo ảnh…',0);
+    if(act==='copy'){await copyFrame();toast('✅ Đã copy ảnh – dán bằng Ctrl/⌘+V vào nơi bạn cần')}
+    else if(act==='save'){const [u]=await captureShots('view');download(u,'chat-'+Date.now()+'.png');toast('✅ Đã lưu ảnh PNG')}
+    else if(act==='wm'){await wmAddShots(await captureShots('view'));$('#toast').hidden=true;setView('wm')}
+  }catch(err){
+    $('#toast').hidden=true;
+    if(act==='copy'){   // trình duyệt chặn copy ảnh tự động → mở bảng xuất để copy / lưu bằng tay
+      try{showShots(await captureShots('view'));toast('Trình duyệt này không cho copy tự động – chuột phải vào ảnh trong bảng để Copy hoặc Lưu',5000)}
+      catch(e2){alert('Lỗi tạo ảnh: '+(e2&&e2.message||e2))}
+    }else alert('Lỗi tạo ảnh: '+(err&&err.message||err));
+  }finally{shotBusy=false}
+});
+
 /* ================= Tab Chống copy: watermark chéo + chữ thêm trên ảnh ================= */
 const WM_DEF={on:true,text:'TÀI LIỆU ĐÀO TẠO · MÔ PHỎNG',mode:'tile',color:'#ffffff',alpha:22,size:45,angle:-30,gap:20};
 const WM_CHIPS=['TÀI LIỆU ĐÀO TẠO · MÔ PHỎNG','MÔ PHỎNG – KHÔNG PHẢI GIAO DỊCH THẬT','KHÔNG SAO CHÉP','© Tên nhóm của bạn'];
@@ -2104,6 +2169,7 @@ boot();
 $('#btnUndo').onclick=undo;$('#btnRedo').onclick=redo;
 document.addEventListener('keydown',e=>{
   const t=e.target, inField=t.closest&&t.closest('input,textarea,select,[contenteditable]');
+  if(e.key==='Escape'&&!ctxMenu.hidden){closeCtx();return}
   if(e.key==='Escape'&&!$('#help').hidden){closeHelp();return}
   if(wmOn){                                            // tab Chống copy: phím tắt cho dòng chữ đang chọn
     if(!inField&&wm.sel&&e.key==='Escape'){wm.sel=null;wmNoteForm();wmDraw()}
