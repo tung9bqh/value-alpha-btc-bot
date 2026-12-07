@@ -38,6 +38,12 @@ Trang có sẵn: `/register` (đăng ký) · `/login` (đăng nhập) · `/admin
 - Thu hồi / xoá có hiệu lực ở lần tải trang kế tiếp của người đó (chậm tối đa khoảng 1 phút).
 - Phiên đăng nhập kéo dài 7 ngày.
 
+## Tab Chống copy (watermark)
+
+Trong app, tab **🛡 Chống copy** gắn watermark chéo (tự nhập chữ, chỉnh độ đậm / cỡ / góc / khoảng cách / màu) và cho
+thêm chữ ở vị trí bất kỳ lên ảnh. Ảnh đưa vào bằng "Lấy ảnh đang làm", chọn file, kéo-thả hoặc dán; xuất ra PNG đúng
+kích thước gốc. Mọi xử lý diễn ra trong trình duyệt, ảnh không được gửi lên máy chủ.
+
 ## Cập nhật app
 
 Mỗi lần có commit mới trên nhánh `chat-mockup-studio`, Cloudflare tự deploy lại. Danh sách tài khoản giữ nguyên.

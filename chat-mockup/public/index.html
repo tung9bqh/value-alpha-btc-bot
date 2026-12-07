@@ -25,6 +25,23 @@ input,select,textarea{font:inherit;color:var(--ui-text);background:var(--ui-inpu
   border-radius:8px;padding:7px 9px;width:100%}
 input[type=color]{padding:2px;height:34px;cursor:pointer}
 input[type=checkbox]{width:auto}
+input[type=range]{padding:0;border:none;background:none;height:22px;accent-color:var(--ui-acc);cursor:pointer}
+/* ----- Tab Chống copy (watermark) ----- */
+body.wm-on .toolbar,body.wm-on .editor{display:none}
+body.wm-on .devwrap{position:absolute;left:-20000px;top:0;pointer-events:none}  /* giữ khung chat ngoài màn hình để vẫn chụp được */
+body.wm-on .dock{flex:0 1 430px}
+.wm-stage{flex:0 1 auto;min-width:260px;max-width:min(100%,640px);display:flex;flex-direction:column;gap:8px;align-items:center}
+.wm-empty{width:min(100%,360px);padding:60px 18px}
+#wmCanvas{display:block;max-width:100%;max-height:calc(100vh - 110px);border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.5),0 0 0 1px #2a2c35}
+.wm-thumbs{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.wm-thumbs button{padding:3px;flex-direction:column;gap:2px;font-size:11px;border-radius:8px}
+.wm-thumbs button.on{border-color:var(--ui-acc);box-shadow:inset 0 0 0 1px var(--ui-acc)}
+.wm-thumbs img{height:54px;max-width:70px;object-fit:cover;border-radius:5px;display:block}
+.wmdock{background:var(--ui-panel);border:1px solid var(--ui-line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.wmdock fieldset{margin:0}
+.wmdock label output{float:right;color:var(--ui-text)}
+.wm-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.wm-chips button{font-size:11.5px;padding:4px 8px;border-radius:14px}
 textarea{resize:vertical}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--ui-acc);outline-offset:-1px}
 label{display:block;color:var(--ui-mute);font-size:12.5px}
@@ -256,6 +273,8 @@ button:disabled{opacity:.45;cursor:default}
 .vswitch{display:flex;gap:3px;background:var(--ui-panel);border:1px solid var(--ui-line);border-radius:10px;padding:3px}
 .vswitch button{border:none;background:none;padding:7px 12px;border-radius:7px;font-size:13px}
 .vswitch button.on{background:var(--ui-acc);color:#fff;font-weight:600}
+.vswitch{max-width:100%}
+@media (max-width:520px){.vswitch button{padding:7px 7px;font-size:12px}}
 #screen.listmode .hdr{background:var(--l-bg);padding:0;display:block}
 #screen.listmode #msgs{margin-top:0;padding:0 0 8px}
 #screen.listmode.withhdr #msgs{padding-top:54px}
@@ -308,6 +327,7 @@ button:disabled{opacity:.45;cursor:default}
     <div class="vswitch" role="tablist" aria-label="Chọn màn hình">
       <button data-v="chat" class="on" role="tab">💬 Màn hình chat</button>
       <button data-v="list" role="tab">📋 Danh sách chat</button>
+      <button data-v="wm" role="tab">🛡 Chống copy</button>
     </div>
     <div class="toolbar">
       <button id="btnUndo" title="Hoàn tác (Ctrl/⌘+Z)" disabled>↶ Hoàn tác</button>
@@ -340,7 +360,50 @@ button:disabled{opacity:.45;cursor:default}
       </div>
     </div>
 
+    <div class="wm-stage" id="wmStage" hidden>
+      <div class="drop wm-empty" id="wmEmpty" tabindex="0" role="button">
+        <b>🛡 Chưa có ảnh nào</b><br><small>Bấm “📱 Lấy ảnh đang làm”, hoặc kéo-thả · dán (Ctrl/⌘+V) · bấm vào đây để chọn ảnh</small>
+      </div>
+      <canvas id="wmCanvas" hidden></canvas>
+      <div class="wm-thumbs" id="wmThumbs" hidden></div>
+    </div>
+
     <div class="dock">
+    <div class="wmdock" id="wmDock" hidden>
+      <div class="c-top"><span class="c-lbl">Ảnh nguồn</span></div>
+      <div class="row-btns" style="margin:0">
+        <button class="primary" id="wmGrab" title="Chụp khung chat / danh sách đang làm và đưa sang đây">📱 Lấy ảnh đang làm</button>
+        <label class="file">🖼️ Chọn ảnh<input type="file" id="wmFile" accept="image/*" multiple></label>
+        <button id="wmRemove" hidden title="Bỏ ảnh đang xem">✕ Bỏ ảnh này</button>
+      </div>
+      <select id="wmGrabMode" aria-label="Phạm vi khi lấy ảnh đang làm" title="Phạm vi khi lấy ảnh đang làm">
+        <option value="view">Lấy: phần đang hiển thị</option>
+        <option value="pages">Lấy: toàn bộ – chia nhiều ảnh</option>
+        <option value="long">Lấy: toàn bộ – 1 ảnh dài</option>
+      </select>
+      <fieldset><legend>Watermark chéo</legend>
+        <label class="chk" style="padding:0"><input type="checkbox" id="wmOn"> Bật watermark</label>
+        <label style="margin-top:8px">Chữ watermark (tự nhập)<input id="wmText" maxlength="120" placeholder="vd: © Tên nhóm của bạn"></label>
+        <div class="wm-chips" id="wmChips"></div>
+        <div class="grid2" style="margin-top:8px">
+          <label>Kiểu<select id="wmMode"><option value="tile">Lặp lại khắp ảnh</option><option value="one">Một dòng lớn giữa ảnh</option></select></label>
+          <label>Màu chữ<input type="color" id="wmColor"></label>
+          <label>Độ đậm <output id="wmAlphaO"></output><input type="range" id="wmAlpha" min="5" max="70"></label>
+          <label>Cỡ chữ <output id="wmSizeO"></output><input type="range" id="wmSize" min="20" max="120"></label>
+          <label>Góc nghiêng <output id="wmAngleO"></output><input type="range" id="wmAngle" min="-60" max="60"></label>
+          <label>Khoảng cách <output id="wmGapO"></output><input type="range" id="wmGap" min="8" max="45"></label>
+        </div>
+      </fieldset>
+      <fieldset><legend>Chữ thêm trên ảnh</legend>
+        <div class="row-btns" style="margin:0;align-items:center"><button id="wmAddNote">＋ Thêm chữ</button><span class="hint" style="margin:0">hoặc nhấp đúp lên ảnh · kéo để di chuyển</span></div>
+        <div id="wmNoteForm"></div>
+      </fieldset>
+      <div class="row-btns" style="margin:0">
+        <button class="primary" id="wmSave">⬇ Xuất ảnh này</button>
+        <button id="wmSaveAll" hidden>⬇ Xuất tất cả</button>
+        <button id="wmHelp">❓ Hướng dẫn</button>
+      </div>
+    </div>
     <div class="lcomposer" id="lcomposer" hidden>
       <button class="primary" id="addL2">＋ Thêm cuộc trò chuyện vào danh sách</button>
       <div class="lbulk">
@@ -452,7 +515,7 @@ button:disabled{opacity:.45;cursor:default}
 
 <div id="modal" hidden><div class="mbox">
   <div id="mlist"></div>
-  <div class="row-btns"><button class="primary" id="mAll" hidden>⬇ Tải tất cả</button><button id="mclose">Đóng</button></div>
+  <div class="row-btns"><button class="primary" id="mAll" hidden>⬇ Tải tất cả</button><button id="mWm" title="Đưa ảnh sang tab Chống copy để gắn watermark">🛡 Gắn watermark</button><button id="mclose">Đóng</button></div>
   <p class="hint">Trên điện thoại: nhấn giữ ảnh để lưu vào Ảnh.</p>
 </div></div>
 
@@ -479,6 +542,13 @@ button:disabled{opacity:.45;cursor:default}
     <tr><td class="ic">📋</td><td><b>Danh sách chat</b>Bấm “📋 Danh sách chat” ở trên khung (hoặc tab “Danh sách chat”) để chuyển sang màn hình danh sách. Chạm vào một dòng để sửa tên, ảnh, nội dung, ngày giờ, dấu tick, số tin chưa đọc… ở khung bên phải. Nhấp đúp vào tên, nội dung hoặc giờ để sửa ngay trên màn hình.</td></tr>
     <tr><td class="ic">🌍</td><td><b>Người ngẫu nhiên hàng loạt</b>Ở dưới khung (màn hình Danh sách chat) hoặc trong tab “Danh sách chat”: đặt tên ngẫu nhiên, không trùng nhau, cho tất cả các dòng. Chọn khu vực tên (toàn thế giới, Việt Nam, châu Á, Âu–Mỹ–Nga, Ả Rập) và tuỳ chọn kèm avatar ngẫu nhiên. Không ưng thì bấm lại hoặc ↶ Hoàn tác. Nút 🎲 cạnh ô Tên đổi tên riêng một dòng.</td></tr>
     <tr><td class="ic">🎨</td><td><b>Giao diện danh sách</b>Cuối tab “Danh sách chat”: chọn bộ màu có sẵn, bật/tắt thanh tiêu đề, đổi màu nền, màu dòng được chọn, màu nhấn.</td></tr>
+  </table>
+  <h3>Chống copy (watermark)</h3>
+  <table>
+    <tr><td class="ic">🛡</td><td><b>Tab Chống copy</b>Bấm “🛡 Chống copy” ở trên khung. Đưa ảnh vào bằng “📱 Lấy ảnh đang làm” (chụp khung chat / danh sách đang làm), “🖼️ Chọn ảnh”, kéo-thả, hoặc dán bằng Ctrl/⌘+V. Sau khi “Xuất ảnh PNG” cũng có nút “🛡 Gắn watermark”. Có thể đưa nhiều ảnh, watermark áp dụng chung cho tất cả.</td></tr>
+    <tr><td class="ic">💧</td><td><b>Watermark chéo</b>Tự nhập chữ (tên nhóm, “Tài liệu đào tạo”…), chọn kiểu lặp lại khắp ảnh hoặc một dòng lớn giữa ảnh; chỉnh độ đậm, cỡ chữ, góc nghiêng, khoảng cách và màu. Cài đặt được nhớ cho lần sau.</td></tr>
+    <tr><td class="ic">🔤</td><td><b>Chữ thêm trên ảnh</b>Bấm “＋ Thêm chữ” hoặc nhấp đúp lên ảnh để đặt chữ ở vị trí bất kỳ; kéo để di chuyển; bấm vào chữ để sửa nội dung, cỡ, màu, nền; phím Delete để xoá.</td></tr>
+    <tr><td class="ic">⬇</td><td><b>Xuất</b>“Xuất ảnh này” hoặc “Xuất tất cả” cho ra ảnh PNG đúng kích thước gốc đã gắn watermark và chữ.</td></tr>
   </table>
   <h3>Avatar &amp; huy hiệu</h3>
   <table>
@@ -1440,7 +1510,9 @@ let dragDepth=0;
 });
 /* Dán ảnh (Ctrl/⌘+V) */
 document.addEventListener('paste',e=>{
-  const f=[...(e.clipboardData?.files||[])].find(f=>/^image\//.test(f.type));if(!f||view==='list') return;
+  const f=[...(e.clipboardData?.files||[])].find(f=>/^image\//.test(f.type));if(!f) return;
+  if(wmOn){e.preventDefault();wmAddFiles(e.clipboardData.files);return}
+  if(view==='list') return;
   const t=e.target;
   if(t.closest&&t.closest('input,textarea,[contenteditable]')&&t.id!=='cText') return;
   e.preventDefault();loadComposeImg(f);
@@ -1482,15 +1554,21 @@ $$('.tabs button').forEach(b=>b.onclick=()=>{
 });
 
 /* ---------- Chuyển màn hình: chat ⇄ danh sách ---------- */
+let wmOn=false;   // đang ở tab Chống copy
 function setView(v){
-  if(view===v){applyViewUI();return}
+  if(v==='wm'){if(sel) deselect();if(lsel) deselectL();wmOn=true;applyViewUI();wmRefresh();return}
+  const wasWm=wmOn;wmOn=false;
+  if(view===v){applyViewUI();if(wasWm) renderPhone('auto');return}
   view=v;try{localStorage.setItem('cms:view',v)}catch(e){}
   if(v==='list'){if(sel) deselect()} else if(lsel) deselectL();
   renderQbar();applyViewUI();renderPhone(v==='list'?'top':'bottom');
 }
 function applyViewUI(){
-  $$('.vswitch button').forEach(b=>{const on=b.dataset.v===view;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
-  $('.composer').hidden=view==='list';$('#lcomposer').hidden=view!=='list';
+  $$('.vswitch button').forEach(b=>{const on=wmOn?b.dataset.v==='wm':b.dataset.v===view;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
+  document.body.classList.toggle('wm-on',wmOn);
+  $('#wmStage').hidden=!wmOn;$('#wmDock').hidden=!wmOn;
+  $('.composer').hidden=wmOn||view==='list';$('#lcomposer').hidden=wmOn||view!=='list';
+  if(wmOn) return;
   const cur=$('.tabs button.on')?.dataset.tab;
   if(view==='list'&&cur==='msg') showTab('lst'); else if(view==='chat'&&cur==='lst') showTab('msg');
 }
@@ -1743,19 +1821,22 @@ function planPages(scr,inner,rows){
   if(pages.length>1&&view!=='list') last.s=total-H;                 // trang cuối bám đáy như màn hình chat thật (tin đã xuất ở trang trước được ẩn)
   return pages;
 }
-function showShots(shots){
-  const ts=Date.now(), n=shots.length, name=i=>`chat-${ts}${n>1?'-'+(i+1):''}.png`;
+let lastShots=[];
+function showShots(shots,fromWm){
+  lastShots=shots;
+  const ts=Date.now(), n=shots.length, name=i=>`chat-${fromWm?'wm-':''}${ts}${n>1?'-'+(i+1):''}.png`;
   $('#mlist').innerHTML=shots.map((u,i)=>`<figure class="shot">${n>1?`<figcaption>Ảnh ${i+1}/${n}</figcaption>`:''}<img src="${u}" alt="Ảnh chat ${i+1}"><a class="btn${n>1?'':' primary'}" href="${u}" download="${name(i)}">⬇ ${n>1?'Tải ảnh '+(i+1):'Tải về PNG'}</a></figure>`).join('');
   const all=$('#mAll');all.hidden=n<2;all.textContent=`⬇ Tải tất cả (${n} ảnh)`;
   all.onclick=()=>shots.forEach((u,i)=>setTimeout(()=>download(u,name(i)),i*400));
+  $('#mWm').hidden=!!fromWm;
   $('#modal').hidden=false;
 }
-$('#btnPng').onclick=async()=>{
-  if(!window.htmlToImage){alert('Không tải được thư viện xuất ảnh. Bạn vẫn có thể chụp màn hình trực tiếp.');return}
-  const scr=$('#screen'),sc=$('#scroller'),inner=$('#msgs'),st=sc.scrollTop,btn=$('#btnPng'),mode=$('#expMode').value;
+/* Chụp khung đang làm thành ảnh PNG (dataURL). mode: view | pages | long */
+async function captureShots(mode,onProgress=()=>{}){
+  if(!window.htmlToImage) throw new Error('Không tải được thư viện xuất ảnh');
+  const scr=$('#screen'),sc=$('#scroller'),inner=$('#msgs'),st=sc.scrollTop;
   const rows=[...inner.children], o={pixelRatio:3,cacheBust:true,skipFonts:true}, shots=[];
   const snap=async()=>{updateGrad();if(!shots.length) await htmlToImage.toPng(scr,o);shots.push(await htmlToImage.toPng(scr,o))}; // lần đầu chạy 2 lần để nạp ảnh (Safari)
-  btn.disabled=true;btn.textContent='Đang xuất…';
   expFlag=true;fitPreview();
   scr.classList.add('exporting');sc.style.overflow='hidden';sc.scrollTop=0;
   try{
@@ -1763,7 +1844,7 @@ $('#btnPng').onclick=async()=>{
     else if(mode==='pages'){
       const pages=planPages(scr,inner,rows);
       for(let k=0;k<pages.length;k++){
-        btn.textContent=`Đang xuất ${k+1}/${pages.length}…`;
+        onProgress(k+1,pages.length);
         const pg=pages[k];
         inner.style.transform=`translateY(${-pg.s}px)`;
         rows.forEach((r,i)=>{r.style.visibility=i>=pg.from&&i<pg.to?'':'hidden'});
@@ -1771,13 +1852,249 @@ $('#btnPng').onclick=async()=>{
       }
     }
     else{inner.style.transform=`translateY(${-st}px)`;await snap()}
-    showShots(shots);
-  }catch(err){alert('Lỗi xuất ảnh: '+(err&&err.message||err))}
-  finally{
+    return shots;
+  }finally{
     expFlag=false;rows.forEach(r=>{r.style.visibility=''});inner.style.transform='';sc.style.overflow='';applyScreenVars();fitPreview();
-    sc.scrollTop=st;scr.classList.remove('exporting');updateGrad();updRail();btn.disabled=false;btn.textContent='⬇ Xuất ảnh PNG';
+    sc.scrollTop=st;scr.classList.remove('exporting');updateGrad();updRail();
   }
+}
+$('#btnPng').onclick=async()=>{
+  const btn=$('#btnPng');btn.disabled=true;btn.textContent='Đang xuất…';
+  try{showShots(await captureShots($('#expMode').value,(k,n)=>{btn.textContent=`Đang xuất ${k}/${n}…`}))}
+  catch(err){alert('Lỗi xuất ảnh: '+(err&&err.message||err))}
+  finally{btn.disabled=false;btn.textContent='⬇ Xuất ảnh PNG'}
 };
+$('#mWm').onclick=async()=>{$('#modal').hidden=true;await wmAddShots(lastShots);setView('wm')};
+
+/* ================= Tab Chống copy: watermark chéo + chữ thêm trên ảnh ================= */
+const WM_DEF={on:true,text:'TÀI LIỆU ĐÀO TẠO · MÔ PHỎNG',mode:'tile',color:'#ffffff',alpha:22,size:45,angle:-30,gap:20};
+const WM_CHIPS=['TÀI LIỆU ĐÀO TẠO · MÔ PHỎNG','MÔ PHỎNG – KHÔNG PHẢI GIAO DỊCH THẬT','KHÔNG SAO CHÉP','© Tên nhóm của bạn'];
+const WM_FONT='-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif';
+const clampN=(v,a,b,d)=>{v=+v;return Number.isFinite(v)?Math.min(b,Math.max(a,v)):d};
+let WM=Object.assign({},WM_DEF);
+try{
+  const o=JSON.parse(localStorage.getItem('cms:wm'));
+  if(o&&typeof o==='object') WM={on:o.on!==false,text:String(o.text??WM_DEF.text).slice(0,120),mode:o.mode==='one'?'one':'tile',
+    color:okColor(o.color)?o.color:WM_DEF.color,alpha:clampN(o.alpha,5,70,22),size:clampN(o.size,20,120,45),angle:clampN(o.angle,-60,60,-30),gap:clampN(o.gap,8,45,20)};
+}catch(e){}
+const wmSaveCfg=()=>{try{localStorage.setItem('cms:wm',JSON.stringify(WM))}catch(e){}};
+/* item: {img,w,h,name,notes:[{id,text,x,y,size,color,bg,bold}]} – x,y là tỉ lệ 0..1 theo ảnh; size tính theo ‰ chiều rộng ảnh */
+const wm={items:[],cur:0,sel:null,drag:null,raf:0};
+const wmCur=()=>wm.items[wm.cur];
+const wmSelNote=()=>wmCur()?.notes.find(n=>n.id===wm.sel);
+const lum=hex=>{const n=parseInt(hex.slice(1),16);return (0.299*(n>>16&255)+0.587*(n>>8&255)+0.114*(n&255))/255};
+
+function wmLoad(src,name){
+  return new Promise((res,rej)=>{
+    const im=new Image();
+    im.onload=()=>{
+      let w=im.naturalWidth,h=im.naturalHeight;if(!w||!h) return rej(new Error('Ảnh không hợp lệ'));
+      const k=Math.min(1,Math.sqrt(16e6/(w*h)));                 // giới hạn kích thước canvas (iOS)
+      wm.items.push({img:im,w:Math.round(w*k),h:Math.round(h*k),name:String(name||'anh').slice(0,60),notes:[]});res();
+    };
+    im.onerror=()=>rej(new Error('Không đọc được ảnh'));im.src=src;
+  });
+}
+async function wmAddFiles(files){
+  const fs=[...files].filter(f=>/^image\//.test(f.type));if(!fs.length) return;
+  const first=wm.items.length;
+  for(const f of fs){try{await wmLoad(URL.createObjectURL(f),(f.name||'anh').replace(/\.[^.]+$/,''))}catch(e){}}
+  if(wm.items.length>first){wm.cur=first;wm.sel=null}else alert('Không đọc được ảnh này.');
+  wmRefresh();
+}
+async function wmAddShots(shots){
+  const first=wm.items.length;
+  for(let i=0;i<shots.length;i++){try{await wmLoad(shots[i],'chat'+(shots.length>1?'-'+(i+1):''))}catch(e){}}
+  if(wm.items.length>first){wm.cur=first;wm.sel=null}
+  wmRefresh();
+}
+
+function wmNoteBox(g,it,n){
+  const fs=Math.max(8,n.size/1000*it.w);
+  g.font=`${n.bold?700:500} ${fs}px ${WM_FONT}`;
+  const lines=String(n.text||' ').split('\n'), lh=fs*1.28;
+  const tw=Math.max(fs*0.6,...lines.map(l=>g.measureText(l).width));
+  const padX=n.bg==='none'?0:fs*0.45, padY=n.bg==='none'?0:fs*0.26;
+  const w=tw+padX*2, h=lines.length*lh+padY*2;
+  return {fs,lines,lh,padX,padY,w,h,x:n.x*it.w-w/2,y:n.y*it.h-h/2};
+}
+function wmPaintNote(g,it,n,selected){
+  const b=n._box=wmNoteBox(g,it,n);
+  g.save();
+  if(n.bg!=='none'){
+    g.fillStyle=n.bg==='dark'?'rgba(0,0,0,.66)':'rgba(255,255,255,.92)';
+    g.beginPath();if(g.roundRect) g.roundRect(b.x,b.y,b.w,b.h,b.fs*0.3); else g.rect(b.x,b.y,b.w,b.h);g.fill();
+  }else{g.shadowColor=lum(n.color)>0.6?'rgba(0,0,0,.6)':'rgba(255,255,255,.6)';g.shadowBlur=b.fs*0.14}
+  g.fillStyle=n.color;g.textBaseline='middle';g.textAlign='left';
+  b.lines.forEach((l,i)=>g.fillText(l,b.x+b.padX,b.y+b.padY+b.lh*(i+0.5)));
+  g.restore();
+  if(selected){
+    const m=Math.max(4,it.w/160);
+    g.save();g.strokeStyle='#ffd54a';g.lineWidth=Math.max(2,it.w/420);g.setLineDash([it.w/80,it.w/130]);
+    g.strokeRect(b.x-m,b.y-m,b.w+m*2,b.h+m*2);g.restore();
+  }
+}
+function wmPaintMark(g,it){
+  const text=WM.text.trim();if(!WM.on||!text) return;
+  let fs=Math.max(10,WM.size/1000*it.w);
+  const a=WM.alpha/100, ang=WM.angle*Math.PI/180, light=lum(WM.color)>0.55;
+  g.save();g.translate(it.w/2,it.h/2);g.rotate(ang);
+  g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
+  const setFont=()=>{g.font=`700 ${fs}px ${WM_FONT}`};setFont();
+  const put=(x,y)=>{
+    g.globalAlpha=a*0.38;g.lineWidth=Math.max(1,fs*0.05);g.strokeStyle=light?'#000':'#fff';g.strokeText(text,x,y);
+    g.globalAlpha=a;g.fillStyle=WM.color;g.fillText(text,x,y);
+  };
+  if(WM.mode==='one'){
+    const c=Math.abs(Math.cos(ang)),sn=Math.abs(Math.sin(ang));
+    const L=Math.min(c>1e-3?it.w/c:Infinity,sn>1e-3?it.h/sn:Infinity);   // độ dài đoạn chéo đi qua tâm nằm trong ảnh
+    fs*=2.4;setFont();const tw=g.measureText(text).width;
+    if(tw>L*0.9){fs*=L*0.9/tw;setFont()}
+    put(0,0);
+  }else{
+    const tw=g.measureText(text).width, k=WM.gap/10;
+    const stepX=tw+fs*k*1.3, stepY=fs*(1+k*1.5), R=Math.hypot(it.w,it.h)/2;
+    let row=0;
+    for(let y=-R;y<=R;y+=stepY,row++){const off=(row%2)*stepX/2;for(let x=-R-stepX;x<=R+stepX;x+=stepX) put(x+off,y)}
+  }
+  g.restore();
+}
+function wmPaint(cv,it,forExport){
+  if(cv.width!==it.w) cv.width=it.w;
+  if(cv.height!==it.h) cv.height=it.h;
+  const g=cv.getContext('2d');
+  g.clearRect(0,0,it.w,it.h);g.drawImage(it.img,0,0,it.w,it.h);
+  it.notes.forEach(n=>wmPaintNote(g,it,n,!forExport&&n.id===wm.sel));
+  wmPaintMark(g,it);                                   // watermark nằm trên cùng
+}
+function wmDraw(){
+  cancelAnimationFrame(wm.raf);
+  wm.raf=requestAnimationFrame(()=>{const it=wmCur();if(it&&wmOn) wmPaint($('#wmCanvas'),it,false)});
+}
+function wmNoteForm(){
+  const box=$('#wmNoteForm'), n=wmSelNote();
+  if(!n){box.innerHTML=`<p class="hint" style="margin:8px 0 0">${wmCur()?.notes.length?'Bấm vào một dòng chữ trên ảnh để sửa.':'Chưa có chữ nào trên ảnh này.'}</p>`;return}
+  box.innerHTML=`<label style="margin-top:8px">Nội dung<textarea data-n="text" rows="2">${esc(n.text)}</textarea></label>
+  <div class="grid2" style="margin-top:6px">
+    <label>Cỡ chữ<input type="range" data-n="size" min="15" max="160" value="${n.size}"></label>
+    <label>Màu chữ<input type="color" data-n="color" value="${esc(n.color)}"></label>
+    <label>Nền<select data-n="bg">${opts([['dark','Nền tối'],['light','Nền sáng'],['none','Không nền']],n.bg)}</select></label>
+    <label class="chk" style="padding-top:18px"><input type="checkbox" data-n="bold"${n.bold?' checked':''}> Chữ đậm</label>
+  </div>
+  <div class="row-btns"><button data-nact="dup">⧉ Nhân bản</button><button data-nact="del" class="danger">🗑 Xoá chữ này</button></div>`;
+}
+function wmRefresh(){
+  if(wm.cur>=wm.items.length) wm.cur=Math.max(0,wm.items.length-1);
+  const it=wmCur(), n=wm.items.length;
+  $('#wmEmpty').hidden=!!it;$('#wmCanvas').hidden=!it;
+  $('#wmRemove').hidden=!it;$('#wmSave').disabled=!it;$('#wmAddNote').disabled=!it;
+  const all=$('#wmSaveAll');all.hidden=n<2;all.textContent=`⬇ Xuất tất cả (${n} ảnh)`;
+  const th=$('#wmThumbs');th.hidden=n<2;
+  th.innerHTML=n<2?'':wm.items.map((x,i)=>`<button data-i="${i}" class="${i===wm.cur?'on':''}" title="${esc(x.name)}"><img src="${esc(x.img.src)}" alt="">${i+1}</button>`).join('');
+  wmNoteForm();wmDraw();
+}
+function wmAddNote(x=0.5,y=0.5){
+  const it=wmCur();if(!it) return;
+  const n={id:uid(),text:'Chữ mới',x,y,size:42,color:'#ffffff',bg:'dark',bold:true};
+  it.notes.push(n);wm.sel=n.id;wmNoteForm();wmDraw();
+  const ta=$('#wmNoteForm textarea');if(ta){ta.focus();ta.select()}
+}
+function wmDelNote(){
+  const it=wmCur();if(!it||!wm.sel) return;
+  it.notes=it.notes.filter(n=>n.id!==wm.sel);wm.sel=null;wmNoteForm();wmDraw();
+}
+
+/* --- điều khiển watermark --- */
+function wmSyncInputs(){
+  $('#wmOn').checked=WM.on;$('#wmText').value=WM.text;$('#wmMode').value=WM.mode;$('#wmColor').value=WM.color;
+  $('#wmAlpha').value=WM.alpha;$('#wmSize').value=WM.size;$('#wmAngle').value=WM.angle;$('#wmGap').value=WM.gap;
+  $('#wmAlphaO').textContent=WM.alpha+'%';$('#wmSizeO').textContent=(WM.size/10).toFixed(1)+'%';
+  $('#wmAngleO').textContent=WM.angle+'°';$('#wmGapO').textContent='×'+(WM.gap/10).toFixed(1);
+  $('#wmGap').disabled=WM.mode==='one';
+}
+$('#wmChips').innerHTML=WM_CHIPS.map(t=>`<button type="button" data-t="${esc(t)}">${esc(t)}</button>`).join('');
+$('#wmChips').addEventListener('click',e=>{
+  const b=e.target.closest('[data-t]');if(!b) return;
+  WM.text=b.dataset.t;WM.on=true;wmSyncInputs();wmSaveCfg();wmDraw();
+  if(b.dataset.t.includes('Tên nhóm')){const i=$('#wmText');i.focus();i.setSelectionRange(2,i.value.length)}
+});
+$('#wmDock').addEventListener('input',e=>{
+  const t=e.target;
+  if(t.dataset.n){                                   // sửa dòng chữ đang chọn
+    const n=wmSelNote();if(!n) return;
+    const k=t.dataset.n;
+    n[k]=t.type==='checkbox'?t.checked:k==='size'?clampN(t.value,15,160,42):k==='text'?t.value.slice(0,500):t.value;
+    if(k==='color'&&!okColor(n.color)) n.color='#ffffff';
+    wmDraw();return;
+  }
+  const map={wmOn:'on',wmText:'text',wmMode:'mode',wmColor:'color',wmAlpha:'alpha',wmSize:'size',wmAngle:'angle',wmGap:'gap'}, k=map[t.id];
+  if(!k) return;
+  WM[k]=t.type==='checkbox'?t.checked:t.type==='range'?+t.value:t.value;
+  wmSyncInputs();wmSaveCfg();wmDraw();
+});
+$('#wmDock').addEventListener('click',e=>{
+  const a=e.target.closest('[data-nact]');if(!a) return;
+  const it=wmCur(), n=wmSelNote();if(!it||!n) return;
+  if(a.dataset.nact==='del') wmDelNote();
+  if(a.dataset.nact==='dup'){const c={...n,id:uid(),x:Math.min(1,n.x+0.03),y:Math.min(1,n.y+0.05)};delete c._box;it.notes.push(c);wm.sel=c.id;wmNoteForm();wmDraw()}
+});
+$('#wmAddNote').onclick=()=>wmAddNote();
+$('#wmHelp').onclick=()=>openHelp();
+$('#wmFile').onchange=e=>{wmAddFiles(e.target.files);e.target.value=''};
+$('#wmEmpty').addEventListener('click',()=>$('#wmFile').click());
+$('#wmEmpty').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#wmFile').click()}});
+$('#wmRemove').onclick=()=>{
+  const it=wmCur();if(!it) return;
+  if(it.img.src.startsWith('blob:')) URL.revokeObjectURL(it.img.src);
+  wm.items.splice(wm.cur,1);wm.sel=null;wmRefresh();
+};
+$('#wmThumbs').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b){wm.cur=+b.dataset.i;wm.sel=null;wmRefresh()}});
+$('#wmGrab').onclick=async()=>{
+  const btn=$('#wmGrab');btn.disabled=true;btn.textContent='Đang lấy ảnh…';
+  try{await wmAddShots(await captureShots($('#wmGrabMode').value,(k,n)=>{btn.textContent=`Đang lấy ${k}/${n}…`}))}
+  catch(err){alert('Không lấy được ảnh: '+(err&&err.message||err))}
+  finally{btn.disabled=false;btn.textContent='📱 Lấy ảnh đang làm'}
+};
+const wmRender=it=>{const c=document.createElement('canvas');wmPaint(c,it,true);return c.toDataURL('image/png')};
+$('#wmSave').onclick=()=>{const it=wmCur();if(it) showShots([wmRender(it)],true)};
+$('#wmSaveAll').onclick=()=>{if(wm.items.length) showShots(wm.items.map(wmRender),true)};
+/* kéo-thả ảnh vào tab */
+[$('#wmStage'),$('#wmDock')].forEach(z=>{
+  z.addEventListener('dragover',e=>{if(hasFiles(e)){e.preventDefault();e.dataTransfer.dropEffect='copy';$('#wmEmpty').classList.add('over')}});
+  z.addEventListener('dragleave',()=>$('#wmEmpty').classList.remove('over'));
+  z.addEventListener('drop',e=>{if(!hasFiles(e)) return;e.preventDefault();$('#wmEmpty').classList.remove('over');wmAddFiles(e.dataTransfer.files)});
+});
+/* chọn / kéo / thêm chữ ngay trên ảnh */
+(()=>{
+  const cv=$('#wmCanvas');
+  const pt=e=>{const r=cv.getBoundingClientRect();return {x:(e.clientX-r.left)*cv.width/r.width,y:(e.clientY-r.top)*cv.height/r.height}};
+  const hit=p=>{const it=wmCur();if(!it) return null;const m=Math.max(6,it.w/120);
+    for(let i=it.notes.length-1;i>=0;i--){const b=it.notes[i]._box;if(b&&p.x>=b.x-m&&p.x<=b.x+b.w+m&&p.y>=b.y-m&&p.y<=b.y+b.h+m) return it.notes[i]}return null};
+  cv.addEventListener('pointerdown',e=>{
+    const it=wmCur();if(!it) return;
+    const p=pt(e), n=hit(p), was=wm.sel;
+    if(n){wm.sel=n.id;wm.drag={dx:n.x*it.w-p.x,dy:n.y*it.h-p.y};try{cv.setPointerCapture(e.pointerId)}catch(_){}}
+    else wm.sel=null;
+    if(was!==wm.sel) wmNoteForm();
+    wmDraw();
+  });
+  cv.addEventListener('pointermove',e=>{
+    const it=wmCur();if(!it) return;
+    const p=pt(e);
+    if(!wm.drag){cv.style.cursor=hit(p)?'move':'default';return}
+    const n=wmSelNote();if(!n) return;
+    n.x=Math.min(1,Math.max(0,(p.x+wm.drag.dx)/it.w));n.y=Math.min(1,Math.max(0,(p.y+wm.drag.dy)/it.h));wmDraw();
+  });
+  ['pointerup','pointercancel'].forEach(ev=>cv.addEventListener(ev,()=>{wm.drag=null}));
+  cv.addEventListener('dblclick',e=>{
+    const it=wmCur();if(!it) return;const p=pt(e);
+    if(hit(p)){const ta=$('#wmNoteForm textarea');if(ta){ta.focus();ta.select()}return}
+    wmAddNote(p.x/it.w,p.y/it.h);
+  });
+  // điện thoại: chạm trúng chữ thì kéo chữ, chạm chỗ khác thì vẫn cuộn trang được
+  cv.addEventListener('touchstart',e=>{const t=e.touches[0];if(t&&hit(pt(t))) e.preventDefault()},{passive:false});
+})();
+wmSyncInputs();
 $('#mclose').onclick=()=>{$('#modal').hidden=true};
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')$('#modal').hidden=true});
 
@@ -1788,6 +2105,11 @@ $('#btnUndo').onclick=undo;$('#btnRedo').onclick=redo;
 document.addEventListener('keydown',e=>{
   const t=e.target, inField=t.closest&&t.closest('input,textarea,select,[contenteditable]');
   if(e.key==='Escape'&&!$('#help').hidden){closeHelp();return}
+  if(wmOn){                                            // tab Chống copy: phím tắt cho dòng chữ đang chọn
+    if(!inField&&wm.sel&&e.key==='Escape'){wm.sel=null;wmNoteForm();wmDraw()}
+    if(!inField&&wm.sel&&(e.key==='Delete'||e.key==='Backspace')){e.preventDefault();wmDelNote()}
+    return;
+  }
   if(e.key==='Escape'&&!inField&&sel){deselect();return}
   if(e.key==='Escape'&&!inField&&lsel){deselectL();return}
   if(!(e.ctrlKey||e.metaKey)||e.altKey) return;
