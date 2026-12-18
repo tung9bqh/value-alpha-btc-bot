@@ -47,6 +47,8 @@ US_SESSION_START = "2026-11-04"  # first day of the 19:00 US-session post
 # Per-plan result posts (the 08:30 "PLAN RESULT" recap) are off; results are still computed for
 # the Monday weekly track record. Set POST_PLAN_RECAPS=1 to bring the recap back.
 POST_PLAN_RECAPS = os.environ.get("POST_PLAN_RECAPS", "0") == "1"
+# The Monday weekly track record is off too; POST_WEEKLY_STATS=1 brings it back (results are still kept).
+POST_WEEKLY_STATS = os.environ.get("POST_WEEKLY_STATS", "0") == "1"
 USER_AGENT = "ValueAlphaBTCBot/3.0"
 
 # Display name -> (Bitget granularity, OKX bar, weight in the daily decision)
@@ -816,7 +818,7 @@ def main():
         if args.state_dir:
             import plan_tracker
             plan_tracker.run_recaps(args.state_dir, data["M15"], now, plan_tracker.make_sender(True),
-                                    post=POST_PLAN_RECAPS and args.session == "asia", weekly=args.session == "asia")
+                                    post=POST_PLAN_RECAPS and args.session == "asia", weekly=POST_WEEKLY_STATS and args.session == "asia")
         print(text)
         print(f"\n[source {source}; {visible_len(text)} chars; image saved to {args.chart_out}]")
         return 0
@@ -830,7 +832,7 @@ def main():
         import plan_tracker
         try:  # a failed recap must never block the plan; at 19:00 the outlook itself reports the morning plan
             plan_tracker.run_recaps(args.state_dir, data["M15"], now, plan_tracker.make_sender(False),
-                                    post=POST_PLAN_RECAPS and args.session == "asia", weekly=args.session == "asia")
+                                    post=POST_PLAN_RECAPS and args.session == "asia", weekly=POST_WEEKLY_STATS and args.session == "asia")
         except Exception as e:  # noqa: BLE001
             print(f"Recap failed: {e}", file=sys.stderr)
     ids = send_post(token, chat_id, text, args.chart_out)

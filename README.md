@@ -28,15 +28,14 @@ Tuỳ chỉnh qua biến môi trường: `SL_PCT` (mặc định `1.2`), `ALTCOI
 - Ảnh plan M15 (nhãn **US SESSION**) + phân tích ngắn (~100–150 từ): giá đã đi bao nhiêu từ sáng, plan sáng ra sao,
   vị trí so với EMA20/50/200 + RSI + động lượng, kháng cự/hỗ trợ, **nên Long/Short phiên Mỹ** kèm Entry/SL/TP và
   mốc huỷ, tin đỏ trong đêm (từ lịch kinh tế).
-- Plan sáng có hiệu lực **08:30 → 19:00**, plan phiên Mỹ **19:00 → 08:30** hôm sau (dùng cho thống kê tuần).
-- Thống kê tuần (thứ Hai) **tách riêng** phiên Á–Âu (08:30) và phiên Mỹ (19:00), kèm tổng.
+- Plan sáng có hiệu lực **08:30 → 19:00**, plan phiên Mỹ **19:00 → 08:30** hôm sau (dùng khi tính kết quả).
 
 ## Theo dõi plan & thống kê
-- **Cảnh báo Entry/TP/SL** (trả lời vào bài plan) và **tổng kết từng plan** (📋 PLAN RESULT lúc 08:30)
-  đang **tắt**. Bot vẫn tính kết quả mỗi plan (ngầm) để làm **thống kê tuần** sáng thứ Hai.
-- Bật lại tổng kết: biến môi trường `POST_PLAN_RECAPS=1`. Bật lại cảnh báo: thêm lại `plan-alerts.yml`
-  vào `SLOTS` trong `scheduler/worker.js` (workflow *Plan alerts* vẫn chạy tay được).
-- **Thống kê tuần**: sáng thứ Hai, tách phiên Á–Âu (08:30) và phiên Mỹ (19:00), kèm tổng.
+- **Cảnh báo Entry/TP/SL** (trả lời vào bài plan), **tổng kết từng plan** (📋 PLAN RESULT lúc 08:30) và
+  **thống kê tuần** (sáng thứ Hai) đang **tắt**. Bot vẫn tính và lưu kết quả mỗi plan (ngầm) ở nhánh `state`.
+- Bật lại tổng kết: biến môi trường `POST_PLAN_RECAPS=1`; thống kê tuần: `POST_WEEKLY_STATS=1` (tách phiên
+  Á–Âu và phiên Mỹ, kèm tổng). Bật lại cảnh báo: thêm lại `plan-alerts.yml` vào `SLOTS` trong
+  `scheduler/worker.js` (workflow *Plan alerts* vẫn chạy tay được).
 - **Cách tính kết quả**: 50% vị thế chốt ở TP1 (dời SL về Entry), 50% chốt ở TP2; R tính theo giá của từng plan.
   Plan sáng hiệu lực 08:30 → 19:00, plan phiên Mỹ 19:00 → 08:30. Nếu một nến M15 chạm cả SL và TP, tính SL trước.
 - Lịch sử plan lưu ở nhánh `state` của repo (tự động, không cần chỉnh tay).
