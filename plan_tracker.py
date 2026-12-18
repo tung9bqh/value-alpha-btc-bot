@@ -332,13 +332,14 @@ def reply_target(plan):
 
 # ------------------------------------------------------------ workflows
 
-def run_recaps(state_dir, m15, now, send, post=True):
+def run_recaps(state_dir, m15, now, send, post=True, weekly=None):
     """Finalize finished plans; recap the latest one and, on Mondays, the past week.
 
     `send(text, reply_to)` posts a message (or prints it on a dry run) and returns True on success.
-    With post=False (the 19:00 run, whose outlook already reports the morning plan) results are
-    stored and marked as recapped without posting anything.
+    With post=False results are stored and marked as recapped without posting a recap;
+    `weekly` (default: same as post) controls the Monday track record separately.
     """
+    weekly = post if weekly is None else weekly
     plans = load_plans(state_dir)
     now_ts = int(now.timestamp())
     finished = []
@@ -361,7 +362,7 @@ def run_recaps(state_dir, m15, now, send, post=True):
 
     meta = load_meta(state_dir)
     monday = now.replace(hour=0, minute=0, second=0, microsecond=0)
-    if post and now.weekday() == 0 and f"{monday:%Y-%m-%d}" not in meta["weekly_sent"]:
+    if weekly and now.weekday() == 0 and f"{monday:%Y-%m-%d}" not in meta["weekly_sent"]:
         text = weekly_text(plans, monday)
         if text and send(text, None):
             meta["weekly_sent"].append(f"{monday:%Y-%m-%d}")

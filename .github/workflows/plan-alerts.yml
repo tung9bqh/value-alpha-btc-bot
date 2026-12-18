@@ -1,11 +1,10 @@
 name: Plan alerts (EN channel)
 
-# Checks today's plan against BTCUSDT.P M15 candles and replies to the morning post
+# Checks today's plan against BTCUSDT.P M15 candles and replies to the plan post
 # when the entry zone, TP1, TP2, the stop-loss or a cancel condition is hit.
+# Switched off: no schedule, and the Cloudflare scheduler no longer starts it.
+# It can still be run by hand from the Actions tab.
 on:
-  schedule:
-    # Every 10 minutes, around the clock (public repo: Actions minutes are free).
-    - cron: "*/10 * * * *"
   workflow_dispatch:
     inputs:
       dry_run:

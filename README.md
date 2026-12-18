@@ -32,16 +32,14 @@ Tuỳ chỉnh qua biến môi trường: `SL_PCT` (mặc định `1.2`), `ALTCOI
   của từng phiên. 19:00 không đăng tổng kết riêng (bài phiên Mỹ đã nói plan sáng); 08:30 tổng kết plan phiên Mỹ.
 - Thống kê tuần (thứ Hai) **tách riêng** phiên Á–Âu (08:30) và phiên Mỹ (19:00), kèm tổng.
 
-## Theo dõi plan & tổng kết (tự động)
-- **Cảnh báo** (workflow *Plan alerts*): kiểm tra nến M15 **mỗi 5 phút** (cả ngày lẫn đêm) và
-  **trả lời vào bài 8:30** khi: giá chạm Entry, TP1, TP2, SL, H1 đóng nến phá cấu trúc, hoặc giá chạy tới TP1
-  trước khi vào vùng. Mỗi sự kiện chỉ báo 1 lần; tin cảnh báo ghi giờ xảy ra thực tế.
-- **Tổng kết hằng ngày**: 8:30 sáng hôm sau, ngay trước plan mới, bot đăng kết quả plan hôm qua.
-- **Thống kê tuần**: sáng thứ Hai, kèm tổng kết ngày, đăng track record tuần trước (số plan, thắng/thua,
-  win rate, tổng R).
-- **Cách tính kết quả**: 50% vị thế chốt ở TP1 (dời SL về Entry), 50% chốt ở TP2 → TP2 = +1.25R,
-  TP1 rồi về Entry = +0.5R, SL = −1R. Plan có hiệu lực 24h; hết hạn mà còn lệnh thì tính theo giá đóng cửa.
-  Nếu một nến M15 chạm cả SL và TP, tính SL trước (thận trọng).
+## Theo dõi plan & thống kê
+- **Cảnh báo Entry/TP/SL** (trả lời vào bài plan) và **tổng kết từng plan** (📋 PLAN RESULT lúc 08:30)
+  đang **tắt**. Bot vẫn tính kết quả mỗi plan (ngầm) để làm **thống kê tuần** sáng thứ Hai.
+- Bật lại tổng kết: biến môi trường `POST_PLAN_RECAPS=1`. Bật lại cảnh báo: thêm lại `plan-alerts.yml`
+  vào `SLOTS` trong `scheduler/worker.js` (workflow *Plan alerts* vẫn chạy tay được).
+- **Thống kê tuần**: sáng thứ Hai, tách phiên Á–Âu (08:30) và phiên Mỹ (19:00), kèm tổng.
+- **Cách tính kết quả**: 50% vị thế chốt ở TP1 (dời SL về Entry), 50% chốt ở TP2; R tính theo giá của từng plan.
+  Plan sáng hiệu lực 08:30 → 19:00, plan phiên Mỹ 19:00 → 08:30. Nếu một nến M15 chạm cả SL và TP, tính SL trước.
 - Lịch sử plan lưu ở nhánh `state` của repo (tự động, không cần chỉnh tay).
 
 ## Lịch kinh tế 12:00 trưa (tự động)
@@ -77,7 +75,7 @@ Worker đăng lên kênh và **trả lời TP1 / TP2 / SL vào đúng bài vào 
 ## Hẹn giờ đúng giờ bằng Cloudflare (`scheduler/`)
 Lịch `schedule:` của GitHub Actions không đảm bảo đúng giờ (có ngày trễ hàng giờ hoặc bỏ qua), nên một
 **Cloudflare Worker** (Cron Triggers, miễn phí) kích hoạt các workflow đúng giờ:
-08:30 bài plan, 12:00 lịch kinh tế, 19:00 bài phiên Mỹ, mỗi 5 phút kiểm tra cảnh báo; nếu lượt 08:30 / 12:00 /
+08:30 bài plan, 12:00 lịch kinh tế, 19:00 bài phiên Mỹ; nếu lượt 08:30 / 12:00 /
 19:00 lỗi thì tự chạy lại sau 10 và 25 phút (1 Cron Trigger mỗi 5 phút, bảng giờ nằm trong `scheduler/worker.js`). Lịch GitHub vẫn giữ làm dự phòng;
 bot chỉ đăng plan / lịch kinh tế **một lần mỗi ngày** nên không bị trùng.
 - Cài: tạo token GitHub tại *Settings → Developer settings → Fine-grained tokens* (chỉ repo này,

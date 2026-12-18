@@ -2,7 +2,7 @@ name: Deploy on-time scheduler (Cloudflare)
 
 # Deploys scheduler/ to Cloudflare Workers. Its Cron Triggers start the bot's
 # workflows on time (GitHub's own schedule can be hours late):
-#   08:30 Vietnam daily plan, 12:00 economic calendar, plan alerts every 5 minutes.
+#   08:30 Vietnam daily plan, 12:00 economic calendar, 19:00 US-session outlook.
 on:
   push:
     branches: [main]
@@ -68,5 +68,5 @@ jobs:
           printf '%s' "$GH_DISPATCH_TOKEN" | $WRANGLER secret put GH_DISPATCH_TOKEN
           {
             echo "### Scheduler deployed"
-            echo "Every 5 min (UTC): 01:30 plan, 05:00 economic calendar, 12:00 US outlook (each +10/+25 min retries); plan alerts every run."
+            echo "Every 5 min (UTC): 01:30 plan, 05:00 economic calendar, 12:00 US outlook (each +10/+25 min retries)."
           } >> "$GITHUB_STEP_SUMMARY"

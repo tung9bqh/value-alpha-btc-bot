@@ -44,6 +44,9 @@ ENTRY_DIST_PCT = 0.35  # entry this far from the current price, inside the analy
 ZONE_HALF_PCT = 0.10   # zone = entry +/- this
 SR_NEAR_PCT = 0.40     # price within this of a support/resistance level counts as "at" the level
 US_SESSION_START = "2026-11-04"  # first day of the 19:00 US-session post
+# Per-plan result posts (the 08:30 "PLAN RESULT" recap) are off; results are still computed for
+# the Monday weekly track record. Set POST_PLAN_RECAPS=1 to bring the recap back.
+POST_PLAN_RECAPS = os.environ.get("POST_PLAN_RECAPS", "0") == "1"
 USER_AGENT = "ValueAlphaBTCBot/3.0"
 
 # Display name -> (Bitget granularity, OKX bar, weight in the daily decision)
@@ -812,7 +815,8 @@ def main():
     if args.dry_run:
         if args.state_dir:
             import plan_tracker
-            plan_tracker.run_recaps(args.state_dir, data["M15"], now, plan_tracker.make_sender(True))
+            plan_tracker.run_recaps(args.state_dir, data["M15"], now, plan_tracker.make_sender(True),
+                                    post=POST_PLAN_RECAPS and args.session == "asia", weekly=args.session == "asia")
         print(text)
         print(f"\n[source {source}; {visible_len(text)} chars; image saved to {args.chart_out}]")
         return 0
@@ -826,7 +830,7 @@ def main():
         import plan_tracker
         try:  # a failed recap must never block the plan; at 19:00 the outlook itself reports the morning plan
             plan_tracker.run_recaps(args.state_dir, data["M15"], now, plan_tracker.make_sender(False),
-                                    post=args.session == "asia")
+                                    post=POST_PLAN_RECAPS and args.session == "asia", weekly=args.session == "asia")
         except Exception as e:  # noqa: BLE001
             print(f"Recap failed: {e}", file=sys.stderr)
     ids = send_post(token, chat_id, text, args.chart_out)

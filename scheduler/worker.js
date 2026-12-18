@@ -12,7 +12,6 @@ const REPO = "tung9bqh/value-alpha-btc-bot";
 const DAILY = ["btc-daily.yml", { dry_run: "false", session: "asia" }];
 const US = ["btc-daily.yml", { dry_run: "false", session: "us" }];
 const ECON = ["econ-calendar.yml", { dry_run: "false" }];
-const ALERTS = ["plan-alerts.yml", { dry_run: "false" }];
 
 // "HH:MM" in UTC -> workflows. Vietnam time = UTC+7.
 const SLOTS = {
@@ -23,7 +22,7 @@ const SLOTS = {
 
 export function jobsAt(date) {
   const hhmm = date.toISOString().slice(11, 16);
-  return [...(SLOTS[hhmm] || []), ALERTS];
+  return SLOTS[hhmm] || [];  // plan alerts (TP/SL replies) are switched off
 }
 
 async function dispatch(env, workflow, inputs) {
