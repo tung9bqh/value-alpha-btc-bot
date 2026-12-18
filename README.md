@@ -28,8 +28,7 @@ Tuỳ chỉnh qua biến môi trường: `SL_PCT` (mặc định `1.2`), `ALTCOI
 - Ảnh plan M15 (nhãn **US SESSION**) + phân tích ngắn (~100–150 từ): giá đã đi bao nhiêu từ sáng, plan sáng ra sao,
   vị trí so với EMA20/50/200 + RSI + động lượng, kháng cự/hỗ trợ, **nên Long/Short phiên Mỹ** kèm Entry/SL/TP và
   mốc huỷ, tin đỏ trong đêm (từ lịch kinh tế).
-- Plan sáng có hiệu lực **08:30 → 19:00**, plan phiên Mỹ **19:00 → 08:30** hôm sau; cảnh báo trả lời vào đúng bài
-  của từng phiên. 19:00 không đăng tổng kết riêng (bài phiên Mỹ đã nói plan sáng); 08:30 tổng kết plan phiên Mỹ.
+- Plan sáng có hiệu lực **08:30 → 19:00**, plan phiên Mỹ **19:00 → 08:30** hôm sau (dùng cho thống kê tuần).
 - Thống kê tuần (thứ Hai) **tách riêng** phiên Á–Âu (08:30) và phiên Mỹ (19:00), kèm tổng.
 
 ## Theo dõi plan & thống kê
