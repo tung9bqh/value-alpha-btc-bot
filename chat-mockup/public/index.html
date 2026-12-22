@@ -42,6 +42,36 @@ body.wm-on .dock{flex:0 1 430px}
 .wmdock label output{float:right;color:var(--ui-text)}
 .wm-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
 .wm-chips button{font-size:11.5px;padding:4px 8px;border-radius:14px}
+/* ----- Tab Gửi ảnh ----- */
+body.up-on .toolbar,body.up-on .editor,body.up-on .dock{display:none}
+body.up-on .devwrap{position:absolute;left:-20000px;top:0;pointer-events:none}
+.up{width:min(640px,calc(100vw - 32px));display:flex;flex-direction:column;gap:14px}
+.up-card{background:var(--ui-panel);border:1px solid var(--ui-line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.up-card h2{font-size:16px;margin:0}
+.up-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.up .drop{padding:26px 14px}
+.up-list{display:grid;gap:6px}
+.up-item{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px;border:1px solid var(--ui-line);border-radius:10px;background:var(--ui-input)}
+.up-item img,.up-item .ph{width:44px;height:44px;border-radius:7px;object-fit:cover;background:#22242e;display:flex;align-items:center;justify-content:center}
+.up-item .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.up-item small{color:var(--ui-mute);display:block}
+.up-item.err small{color:#ffb4b4}.up-item.ok small{color:#8fe0a6}
+.up-day{border-top:1px solid var(--ui-line);padding-top:10px;margin-bottom:14px}
+.up-day h3{font-size:14px;margin:0}
+.up-day .by{color:var(--ui-mute);font-size:12.5px;margin:2px 0 8px}
+.up-warn{background:#3d3418;color:#f6d77a;border:1px solid #5e5024;border-radius:10px;padding:9px 12px;font-size:13.5px}
+.up-admin{display:flex;flex-direction:column;gap:8px;border:1px solid var(--ui-line);border-radius:10px;padding:10px}
+.up-clean{display:flex;gap:8px;flex-wrap:wrap}.up-clean select{flex:1 1 190px;width:auto}
+.up-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.up-ph{position:relative;margin:0;min-width:0;font-size:12.5px}
+.up-ph>a{display:block;border-radius:9px;overflow:hidden;background:#22242e;aspect-ratio:3/4}
+.up-ph img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+.up-ph figcaption{margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.up-ph time{color:var(--ui-mute);font-variant-numeric:tabular-nums}
+.up-ph .made{position:absolute;left:5px;top:5px;background:rgba(15,16,20,.86);color:#f6d77a;border-radius:6px;padding:1px 6px;font-size:11px}
+.up-acts{display:flex;gap:4px;margin-top:4px}
+.up-acts .btn,.up-acts button{flex:1;justify-content:center;padding:5px 0;font-size:12.5px}
+.up-ph .up-del{position:absolute;right:5px;top:5px;width:28px;height:28px;padding:0;justify-content:center;background:rgba(15,16,20,.86)}
 textarea{resize:vertical}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--ui-acc);outline-offset:-1px}
 label{display:block;color:var(--ui-mute);font-size:12.5px}
@@ -297,7 +327,7 @@ button:disabled{opacity:.45;cursor:default}
 .vswitch{display:flex;gap:3px;background:var(--ui-panel);border:1px solid var(--ui-line);border-radius:10px;padding:3px}
 .vswitch button{border:none;background:none;padding:7px 12px;border-radius:7px;font-size:13px}
 .vswitch button.on{background:var(--ui-acc);color:#fff;font-weight:600}
-.vswitch{max-width:100%}
+.vswitch{max-width:100%;flex-wrap:wrap}
 @media (max-width:520px){.vswitch button{padding:7px 7px;font-size:12px}}
 #screen.listmode .hdr{background:var(--l-bg);padding:0;display:block}
 #screen.listmode #msgs{margin-top:0;padding:0 0 8px}
@@ -353,6 +383,7 @@ button:disabled{opacity:.45;cursor:default}
       <button data-v="chat" class="on" role="tab">💬 Màn hình chat</button>
       <button data-v="list" role="tab">📋 Danh sách chat</button>
       <button data-v="wm" role="tab">🛡 Chống copy</button>
+      <button data-v="up" role="tab">📤 Gửi ảnh</button>
     </div>
     <div id="acctSlot"></div>
     </div>
@@ -374,6 +405,28 @@ button:disabled{opacity:.45;cursor:default}
     </div>
     </div>
     <div class="work">
+    <div class="up" id="upView" hidden>
+      <div class="up-card">
+        <div class="up-head"><h2>Gửi ảnh hôm nay</h2><span class="hint" id="upMe" style="margin:0"></span></div>
+        <div class="drop" id="upDrop" tabindex="0" role="button">
+          <input type="file" id="upFile" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden>
+          <b class="fine-only">⬇ Kéo-thả ảnh vào đây</b><b class="coarse-only">📷 Chạm để chọn ảnh</b><br>
+          <small class="fine-only">hoặc bấm để chọn nhiều ảnh · dán bằng Ctrl/⌘+V</small><small class="coarse-only">chọn được nhiều ảnh một lúc</small>
+        </div>
+        <div class="up-list" id="upList" hidden></div>
+        <button class="primary" id="upSend" style="justify-content:center;padding:10px" disabled>📤 Gửi ảnh</button>
+      </div>
+      <div class="up-card">
+        <div class="up-head"><h2>Ảnh đã gửi</h2><button id="upReload">↻ Tải lại</button></div>
+        <div class="up-warn" id="upNear" hidden></div>
+        <div class="up-admin" id="upAdmin" hidden>
+          <span class="hint" id="upUse" style="margin:0"></span>
+          <div class="up-clean"><select id="upMonth" aria-label="Tháng cần xoá ảnh"></select><button class="danger" id="upClean">🗑 Xoá ảnh cả tháng</button></div>
+        </div>
+        <div id="upLog"></div>
+        <button id="upMore" style="justify-content:center" hidden>Xem thêm ảnh cũ hơn</button>
+      </div>
+    </div>
     <div class="devwrap">
       <div class="device"><div id="screen">
         <div id="scroller"><div id="msgs"></div></div>
@@ -562,13 +615,14 @@ button:disabled{opacity:.45;cursor:default}
   <button role="menuitem" data-ctx="save">⬇ Lưu ảnh (PNG)</button>
   <div class="sep"></div>
   <button role="menuitem" data-ctx="wm">🛡 Gắn watermark (tab Chống copy)</button>
+  <button role="menuitem" data-ctx="up">📤 Gửi ảnh vào kho chung</button>
   <small>Giữ Shift + chuột phải để mở menu của trình duyệt</small>
 </div>
 <div id="toast" role="status" hidden></div>
 
 <div id="modal" hidden><div class="mbox">
   <div id="mlist"></div>
-  <div class="row-btns"><button class="primary" id="mAll" hidden>⬇ Tải tất cả</button><button id="mWm" title="Đưa ảnh sang tab Chống copy để gắn watermark">🛡 Gắn watermark</button><button id="mclose">Đóng</button></div>
+  <div class="row-btns"><button class="primary" id="mAll" hidden>⬇ Tải tất cả</button><button id="mWm" title="Đưa ảnh sang tab Chống copy để gắn watermark">🛡 Gắn watermark</button><button id="mUp" title="Gửi vào kho ảnh chung của nhóm">📤 Gửi ảnh</button><button id="mclose">Đóng</button></div>
   <p class="hint">Trên điện thoại: nhấn giữ ảnh để lưu vào Ảnh.</p>
 </div></div>
 
@@ -604,6 +658,10 @@ button:disabled{opacity:.45;cursor:default}
     <tr><td class="ic">💧</td><td><b>Watermark chéo</b>Tự nhập chữ (tên nhóm, “Tài liệu đào tạo”…), chọn kiểu lặp lại khắp ảnh hoặc một dòng lớn giữa ảnh; chỉnh độ đậm, cỡ chữ, góc nghiêng, khoảng cách và màu. Cài đặt được nhớ cho lần sau.</td></tr>
     <tr><td class="ic">🔤</td><td><b>Chữ thêm trên ảnh</b>Bấm “＋ Thêm chữ” hoặc nhấp đúp lên ảnh để đặt chữ ở vị trí bất kỳ; kéo để di chuyển; bấm vào chữ để sửa nội dung, cỡ, màu, nền; phím Delete để xoá.</td></tr>
     <tr><td class="ic">⬇</td><td><b>Xuất</b>“Xuất ảnh này” hoặc “Xuất tất cả” cho ra ảnh PNG đúng kích thước gốc đã gắn watermark và chữ.</td></tr>
+  </table>
+  <h3>Gửi ảnh</h3>
+  <table>
+    <tr><td class="ic">📤</td><td><b>Gửi ảnh vào kho chung</b>Tạo ảnh xong, bấm “📤 Gửi ảnh” ở bảng xuất ảnh hoặc menu chuột phải là ảnh vào kho ngay, có nhãn “Ảnh dựng”. Ảnh khác thì mở tab “📤 Gửi ảnh” rồi chọn, kéo-thả hoặc dán vào. Kho hiện theo từng ngày, kèm giờ và tên người gửi. Ai cũng dùng được mọi ảnh trong kho: bấm vào ảnh để xem lớn, “Copy” để dán sang nơi khác, ⬇ để tải về. ✕ chỉ hiện ở ảnh của bạn, để xoá.</td></tr>
   </table>
   <h3>Avatar &amp; huy hiệu</h3>
   <table>
@@ -1054,7 +1112,7 @@ function renderMsgs(){
 }
 /* Vẽ lại riêng tin vừa sửa (và 2 tin kề bên, vì cách gộp nhóm phụ thuộc tin trước/sau) thay vì cả khung */
 function refreshRows(id){
-  if(view!=='chat'||wmOn) return renderPhone();
+  if(view!=='chat'||wmOn||upOn) return renderPhone();
   const ms=S.messages, i=ms.findIndex(m=>m.id===id);if(i<0) return renderPhone();
   const sc=$('#scroller'), atBottom=sc.scrollHeight-sc.scrollTop-sc.clientHeight<6, st=sc.scrollTop;
   for(let j=Math.max(0,i-1);j<=Math.min(ms.length-1,i+1);j++){
@@ -1671,6 +1729,7 @@ let dragDepth=0;
 /* Dán ảnh (Ctrl/⌘+V) */
 document.addEventListener('paste',e=>{
   const f=[...(e.clipboardData?.files||[])].find(f=>/^image\//.test(f.type));if(!f) return;
+  if(upOn){e.preventDefault();upAdd(e.clipboardData.files);return}
   if(wmOn){e.preventDefault();wmAddFiles(e.clipboardData.files);return}
   if(view==='list') return;
   const t=e.target;
@@ -1715,20 +1774,23 @@ $$('.tabs button').forEach(b=>b.onclick=()=>{
 
 /* ---------- Chuyển màn hình: chat ⇄ danh sách ---------- */
 let wmOn=false;   // đang ở tab Chống copy
+let upOn=false;   // đang ở tab Gửi ảnh
 function setView(v){
-  if(v==='wm'){if(sel) deselect();if(lsel) deselectL();wmOn=true;applyViewUI();wmRefresh();return}
-  const wasWm=wmOn;wmOn=false;
-  if(view===v){applyViewUI();if(wasWm) renderPhone('auto');return}
+  if(v==='wm'||v==='up'){if(sel) deselect();if(lsel) deselectL();wmOn=v==='wm';upOn=v==='up';applyViewUI();if(wmOn) wmRefresh();else upLoad();return}
+  const wasFull=wmOn||upOn;wmOn=upOn=false;
+  if(view===v){applyViewUI();if(wasFull) renderPhone('auto');return}
   view=v;try{localStorage.setItem('cms:view',v)}catch(e){}
   if(v==='list'){if(sel) deselect()} else if(lsel) deselectL();
   renderQbar();applyViewUI();renderPhone(v==='list'?'top':'bottom');
 }
 function applyViewUI(){
-  $$('.vswitch button').forEach(b=>{const on=wmOn?b.dataset.v==='wm':b.dataset.v===view;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
+  const cv=wmOn?'wm':upOn?'up':view;
+  $$('.vswitch button').forEach(b=>{const on=b.dataset.v===cv;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
   document.body.classList.toggle('wm-on',wmOn);
+  document.body.classList.toggle('up-on',upOn);$('#upView').hidden=!upOn;
   $('#wmStage').hidden=!wmOn;$('#wmDock').hidden=!wmOn;
   $('.composer').hidden=wmOn||view==='list';$('#lcomposer').hidden=wmOn||view!=='list';
-  if(wmOn) return;
+  if(wmOn||upOn) return;
   const cur=$('.tabs button.on')?.dataset.tab;
   if(view==='list'&&cur==='msg') showTab('lst'); else if(view==='chat'&&cur==='lst') showTab('msg');
 }
@@ -2024,6 +2086,7 @@ $('#btnPng').onclick=async()=>{
   catch(err){alert('Lỗi xuất ảnh: '+(err&&err.message||err))}
   finally{btn.disabled=false;btn.textContent='⬇ Xuất ảnh PNG'}
 };
+$('#mUp').onclick=()=>{$('#modal').hidden=true;upShots(lastShots)};
 $('#mWm').onclick=async()=>{$('#modal').hidden=true;await wmAddShots(lastShots);setView('wm')};
 
 /* ---------- Chuột phải lên khung chat: Copy ảnh / Lưu ảnh / Gắn watermark ---------- */
@@ -2048,9 +2111,9 @@ ctxMenu.addEventListener('keydown',e=>{
 });
 let shotBusy=false;
 const frameBlob=async()=>{const [u]=await captureShots('view');return (await fetch(u)).blob()};
-async function copyFrame(){
+async function copyFrame(make=frameBlob){
   if(!navigator.clipboard||!window.ClipboardItem) throw new Error('Trình duyệt không hỗ trợ copy ảnh');
-  const pr=frameBlob();
+  const pr=make();
   // Safari cần ClipboardItem tạo ngay trong lúc bấm (nhận Promise); trình duyệt khác thì chờ ảnh xong rồi ghi
   try{await navigator.clipboard.write([new ClipboardItem({'image/png':pr})])}
   catch(e){const bl=await pr;await navigator.clipboard.write([new ClipboardItem({'image/png':bl})])}
@@ -2063,6 +2126,7 @@ ctxMenu.addEventListener('click',async e=>{
     toast('Đang tạo ảnh…',0);
     if(act==='copy'){await copyFrame();toast('✅ Đã copy ảnh – dán bằng Ctrl/⌘+V vào nơi bạn cần')}
     else if(act==='save'){const [u]=await captureShots('view');download(u,'chat-'+Date.now()+'.png');toast('✅ Đã lưu ảnh PNG')}
+    else if(act==='up'){const shots=await captureShots('view');$('#toast').hidden=true;await upShots(shots)}
     else if(act==='wm'){await wmAddShots(await captureShots('view'));$('#toast').hidden=true;setView('wm')}
   }catch(err){
     $('#toast').hidden=true;
@@ -2302,6 +2366,183 @@ $('#wmSaveAll').onclick=()=>{if(wm.items.length) showShots(wm.items.map(wmRender
   cv.addEventListener('touchstart',e=>{const t=e.touches[0];if(t&&hit(pt(t))) e.preventDefault()},{passive:false});
 })();
 wmSyncInputs();
+
+/* ================= Tab Gửi ảnh: kho ảnh chung của nhóm, lưu qua /api/photos ================= */
+const UP_IN=25*1024*1024, UP_OUT=5*1024*1024, UP_KEEP=300*1024;   // file chọn vào · sau khi nén · nhỏ hơn mức này thì giữ nguyên
+const UP_TYPES=['image/jpeg','image/png','image/webp','image/gif'];
+const UP_ERR={bad_type:'Chỉ nhận ảnh JPG, PNG, WebP, GIF',too_big:'Ảnh quá lớn',empty:'Không đọc được ảnh này',forbidden:'Chỉ người gửi hoặc quản trị viên xoá được',
+  delete_limit:'Hôm nay đã xoá đủ số ảnh cho phép – mai xoá tiếp',
+  full:'Kho ảnh đã đầy – báo quản trị viên xoá bớt ảnh cũ',day_limit:'Hôm nay nhóm đã gửi đủ số ảnh cho phép – mai gửi tiếp',
+  expired:'Phiên đăng nhập đã hết – tải lại trang để đăng nhập',offline:'Mất mạng – thử lại'};
+const upErr=c=>UP_ERR[c]||'Máy chủ đang lỗi – thử lại sau ít phút';
+/* items: {file,type,made,url,st:'wait'|'send'|'ok'|'err',bad,msg} · log: ảnh trong kho · sent/gone: vừa gửi/xoá, vì kho cập nhật chậm tới 1 phút */
+const up={items:[],busy:false,log:[],sent:[],gone:new Set(),cursor:null,seq:0,use:null,cleaning:false};
+async function upCall(path,opt){
+  let r;try{r=await fetch('/api/photos'+path,opt)}catch(e){throw new Error('offline')}
+  if(r.status===401) throw new Error('expired');
+  const j=await r.json().catch(()=>null);
+  if(!j||!j.ok) throw new Error(j&&j.error||'server_error');
+  return j;
+}
+function upAdd(files,made){
+  if(up.busy){toast('Đang gửi, chờ xong rồi thêm ảnh nhé');return []}
+  up.items=up.items.filter(x=>{if(x.st==='ok') URL.revokeObjectURL(x.url);return x.st!=='ok'});
+  const add=[...files].map(file=>{
+    const bad=!UP_TYPES.includes(file.type)?'bad_type':file.size>(file.type==='image/gif'?UP_OUT:UP_IN)?'too_big':!file.size?'empty':'';
+    return {file,type:file.type,made:!!made,url:URL.createObjectURL(file),st:bad?'err':'wait',bad:!!bad,msg:bad?upErr(bad):''};
+  });
+  up.items.push(...add);upRender();
+  return add;
+}
+/* Ảnh vừa tạo trong app → sang tab này và gửi luôn */
+async function upShots(shots){
+  const ts=Date.now(), fs=[];
+  for(let i=0;i<shots.length;i++) fs.push(new File([await (await fetch(shots[i])).blob()],`chat-${ts}${shots.length>1?'-'+(i+1):''}.png`,{type:'image/png'}));
+  setView('up');upSend(upAdd(fs,true));
+}
+const upTodo=()=>up.items.filter(x=>x.st!=='ok'&&!x.bad);
+function upRender(){
+  const L=$('#upList');L.hidden=!up.items.length;
+  L.innerHTML=up.items.map((x,i)=>`<div class="up-item ${x.st}"><img src="${esc(x.url)}" alt=""><div style="min-width:0"><div class="nm">${esc(x.file.name||'Ảnh dán')}</div><small>${
+    x.st==='wait'?'Chờ gửi':x.st==='send'?'Đang gửi…':x.st==='ok'?'✅ Đã gửi':'❌ '+esc(x.msg)}</small></div>${
+    up.busy||x.st==='ok'?'<span></span>':`<button data-uprm="${i}" title="Bỏ ảnh này" aria-label="Bỏ ảnh này">✕</button>`}</div>`).join('');
+  $$('#upList img').forEach(im=>im.onerror=()=>{const d=document.createElement('div');d.className='ph';d.textContent='🖼️';im.replaceWith(d)});
+  const n=upTodo().length, b=$('#upSend');b.disabled=up.busy||!n;
+  b.textContent=up.busy?`Đang gửi, còn ${n} ảnh…`:n?`📤 Gửi ${n} ảnh`:'📤 Gửi ảnh';
+}
+/* Nén ảnh và tạo ảnh nhỏ ngay trong trình duyệt để kho lâu đầy */
+async function upPrep(x){
+  const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('empty'));i.src=x.url});
+  const W=im.naturalWidth,H=im.naturalHeight;if(!W||!H) throw new Error('empty');
+  const draw=(w,h,sh,q)=>new Promise(res=>{
+    const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));
+    const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.imageSmoothingQuality='high';
+    g.drawImage(im,0,0,W,sh,0,0,c.width,c.height);c.toBlob(res,'image/jpeg',q)});
+  const k=Math.min(1,240/W), sh=Math.min(H,W*1.6);                 // ảnh dài: ảnh nhỏ chỉ lấy phần trên
+  const thumb=await draw(W*k,sh*k,sh,.72);if(!thumb) throw new Error('empty');
+  let photo=x.file;
+  if(x.type!=='image/gif'&&photo.size>UP_KEEP){
+    const z=Math.min(1,Math.sqrt(8e6/(W*H))), j=await draw(W*z,H*z,H,.9);
+    if(j&&j.size<photo.size) photo=j;
+  }
+  if(photo.size>UP_OUT) throw new Error('too_big');
+  return {thumb,photo};
+}
+async function upSend(list){
+  if(up.busy||!list.some(x=>!x.bad)) return;
+  up.busy=true;let ok=0,fail=0;
+  for(const x of list){
+    if(x.bad) continue;
+    x.st='send';upRender();
+    try{
+      const {thumb,photo}=await upPrep(x);
+      const j=await upCall('',{method:'POST',body:new Blob([thumb,photo]),headers:{'Content-Type':'application/octet-stream','X-Photo-Type':photo.type,
+        'X-Thumb-Size':String(thumb.size),'X-Photo-Made':x.made?'1':'0','X-Photo-Name':encodeURIComponent([...(x.file.name||'')].slice(0,100).join(''))}});
+      x.st='ok';ok++;up.sent.push(j.item);upLog();
+    }catch(e){
+      x.st='err';x.msg=upErr(e.message);x.bad=['empty','too_big','bad_type'].includes(e.message);fail++;
+      if(['expired','offline','full','day_limit'].includes(e.message)) break;   // các ảnh sau cũng sẽ lỗi như vậy
+    }
+  }
+  up.busy=false;upRender();
+  if(ok) toast(`✅ Đã gửi ${ok} ảnh${fail?', còn ảnh bị lỗi':''}`);
+}
+const upVN=(t,o)=>new Date(t).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',...o});
+function upLog(){
+  const seen=new Set(), all=[...up.log,...up.sent].filter(it=>!up.gone.has(it.id)&&!seen.has(it.id)&&seen.add(it.id)).sort((a,b)=>b.t-a.t);
+  const days=new Map();
+  for(const it of all){const d=upVN(it.t,{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric'});if(!days.has(d)) days.set(d,[]);days.get(d).push(it)}
+  $('#upLog').innerHTML=[...days].map(([d,list])=>{
+    const by=new Map();for(const it of list) by.set(it.name,(by.get(it.name)||0)+1);
+    return `<div class="up-day"><h3>${esc(d)} · ${list.length} ảnh</h3><div class="by">${[...by].map(([n,c])=>`${esc(n)}: ${c}`).join(' · ')}</div><div class="up-grid">${
+      list.map(it=>`<figure class="up-ph"><a href="/api/photos/${esc(it.id)}" target="_blank" rel="noopener" title="${esc(it.file)}"><img src="/api/photos/${esc(it.id)}?thumb" alt="${esc(it.file)}" loading="lazy"></a>${
+        it.made?'<span class="made">Ảnh dựng</span>':''}${it.canDelete?`<button class="up-del" data-updel="${esc(it.id)}" title="Xoá ảnh này" aria-label="Xoá ảnh này">✕</button>`:''}<figcaption title="${esc(it.name)}"><time>${
+        esc(upVN(it.t,{hour:'2-digit',minute:'2-digit',hour12:false}))}</time> ${esc(it.name)}</figcaption><div class="up-acts"><button data-upcopy="${esc(it.id)}" title="Copy ảnh để dán vào Telegram, Zalo, khung chat…">Copy</button><a class="btn" href="/api/photos/${esc(it.id)}" download title="Tải ảnh về máy" aria-label="Tải ảnh về máy">⬇</a></div></figure>`).join('')}</div></div>`;
+  }).join('')||'<p class="hint">Chưa có ảnh nào được gửi.</p>';
+  $('#upMore').hidden=!up.cursor;
+}
+async function upLoad(more){
+  const my=++up.seq;
+  if(!up.log.length&&!up.sent.length) $('#upLog').innerHTML='<p class="hint">Đang tải…</p>';
+  try{
+    const j=await upCall(more?'?cursor='+encodeURIComponent(up.cursor):'');if(my!==up.seq) return;
+    up.log=more?up.log.concat(j.items):j.items;up.cursor=j.cursor;
+    $('#upMe').textContent='Gửi với tên: '+j.me;
+    if(!more){up.use=j.usage||null;upUsage(j.nearFull)}
+    upLog();
+  }catch(e){if(my===up.seq){if(up.log.length||up.sent.length) toast(upErr(e.message));else $('#upLog').innerHTML=`<p class="hint">Chưa tải được kho ảnh: ${esc(upErr(e.message))}.</p>`}}
+}
+/* Quản trị viên: dung lượng và xoá ảnh cũ theo tháng */
+const upMB=b=>Math.round(b/1048576), upMonthName=m=>'tháng '+m.slice(5)+'/'+m.slice(0,4);
+function upUsage(near){
+  const u=up.use, w=$('#upNear');
+  w.hidden=!near;w.textContent=u?`⚠️ Kho gần đầy: đã dùng ${upMB(u.bytes)}/${upMB(u.max)} MB. Xoá bớt ảnh cũ ở dưới để cả nhóm gửi tiếp được.`:'⚠️ Kho ảnh gần đầy – báo quản trị viên xoá bớt ảnh cũ.';
+  $('#upAdmin').hidden=!u;if(!u||up.cleaning) return;
+  $('#upUse').textContent=`Kho đã dùng ${upMB(u.bytes)}/${upMB(u.max)} MB (chỉ quản trị viên thấy)`;
+  const ms=Object.keys(u.months).sort();                          // tháng cũ nhất đứng đầu
+  $('#upMonth').innerHTML=ms.map(m=>`<option value="${esc(m)}">${esc(upMonthName(m)[0].toUpperCase()+upMonthName(m).slice(1))} · ${u.months[m].n} ảnh · ${upMB(u.months[m].bytes)} MB</option>`).join('')||'<option value="">Chưa có ảnh nào</option>';
+  $('#upMonth').disabled=$('#upClean').disabled=!ms.length;
+}
+$('#upClean').onclick=async()=>{
+  const m=$('#upMonth').value, u=up.use, btn=$('#upClean');if(!m||!u||up.cleaning) return;
+  up.cleaning=true;btn.disabled=$('#upMonth').disabled=true;btn.textContent='Đang đếm ảnh…';
+  let done=0,ids=[];
+  try{
+    const all=(await upCall('?month='+m)).ids.filter(id=>!up.gone.has(id));
+    ids=all.slice(-u.perDay).reverse();                           // ảnh cũ nhất trước
+    if(!ids.length){toast('Tháng này không còn ảnh nào');return}
+    const part=all.length>ids.length?`\n\nTháng này có ${all.length} ảnh, mỗi ngày chỉ xoá được ${u.perDay} ảnh nên lần này xoá ${ids.length} ảnh cũ nhất.`:'';
+    if(!confirm(`Xoá vĩnh viễn ${ids.length} ảnh của ${upMonthName(m)}, gồm ảnh của mọi người? Không lấy lại được.${part}`)) return;
+    while(done<ids.length){
+      btn.textContent=`Đang xoá ${done}/${ids.length}…`;
+      const part=ids.slice(done,done+u.batch);
+      await upCall('',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids:part})});
+      part.forEach(id=>up.gone.add(id));done+=part.length;
+      if(done<ids.length) await new Promise(r=>setTimeout(r,1100));   // kho chỉ cho ghi cùng một khoá mỗi giây một lần
+    }
+    toast(`✅ Đã xoá ${done} ảnh của ${upMonthName(m)}`);
+  }catch(e){toast(`${done?`Đã xoá ${done}/${ids.length} ảnh. `:''}${upErr(e.message)}`,6000)}
+  finally{
+    up.cleaning=false;btn.textContent='🗑 Xoá ảnh cả tháng';
+    const x=u.months[m];
+    if(done&&x){const freed=done>=x.n?x.bytes:x.bytes*done/x.n;u.bytes=Math.max(0,u.bytes-freed);x.bytes-=freed;x.n-=done;if(x.n<=0) delete u.months[m]}
+    upUsage(u.bytes>=u.warn);upLog();
+  }
+};
+$('#upFile').onchange=e=>{upAdd(e.target.files);e.target.value=''};
+$('#upDrop').addEventListener('click',e=>{if(e.target.id!=='upFile') $('#upFile').click()});
+$('#upDrop').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#upFile').click()}});
+$('#upView').addEventListener('dragover',e=>{if(hasFiles(e)){e.preventDefault();e.dataTransfer.dropEffect='copy';$('#upDrop').classList.add('over')}});
+$('#upView').addEventListener('dragleave',()=>$('#upDrop').classList.remove('over'));
+$('#upView').addEventListener('drop',e=>{if(!hasFiles(e)) return;e.preventDefault();$('#upDrop').classList.remove('over');upAdd(e.dataTransfer.files)});
+$('#upList').addEventListener('click',e=>{const b=e.target.closest('[data-uprm]');if(!b||up.busy) return;URL.revokeObjectURL(up.items[+b.dataset.uprm].url);up.items.splice(+b.dataset.uprm,1);upRender()});
+/* Bộ nhớ tạm của trình duyệt chỉ nhận PNG nên phải đổi ảnh JPEG trong kho sang PNG */
+const upPng=async id=>{
+  const r=await fetch('/api/photos/'+id);if(!r.ok) throw new Error(r.status===401?'expired':'server_error');
+  const bl=await r.blob();if(bl.type==='image/png') return bl;
+  const u=URL.createObjectURL(bl);
+  try{
+    const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('empty'));i.src=u});
+    const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);
+    return await new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('empty')),'image/png'));
+  }finally{URL.revokeObjectURL(u)}
+};
+$('#upLog').addEventListener('click',async e=>{
+  const c=e.target.closest('[data-upcopy]');if(!c) return;
+  c.disabled=true;
+  try{await copyFrame(()=>upPng(c.dataset.upcopy));toast('✅ Đã copy ảnh – dán bằng Ctrl/⌘+V vào nơi bạn cần')}
+  catch(err){toast(err.message==='expired'?upErr('expired'):'Trình duyệt này không cho copy – bấm ⬇ để tải ảnh về',5000)}
+  finally{c.disabled=false}
+});
+$('#upLog').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-updel]');if(!b||!confirm('Xoá ảnh này khỏi kho? Không lấy lại được.')) return;
+  b.disabled=true;
+  try{await upCall('/'+b.dataset.updel,{method:'DELETE'});up.gone.add(b.dataset.updel);upLog();toast('Đã xoá ảnh')}
+  catch(err){b.disabled=false;toast(upErr(err.message))}
+});
+$('#upSend').onclick=()=>upSend(upTodo());$('#upReload').onclick=()=>upLoad();$('#upMore').onclick=()=>upLoad(true);
+window.addEventListener('beforeunload',e=>{if(up.busy) e.preventDefault()});
+
 $('#mclose').onclick=()=>{$('#modal').hidden=true};
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')$('#modal').hidden=true});
 
@@ -2313,6 +2554,7 @@ document.addEventListener('keydown',e=>{
   const t=e.target, inField=t.closest&&t.closest('input,textarea,select,[contenteditable]');
   if(e.key==='Escape'&&!ctxMenu.hidden){closeCtx();return}
   if(e.key==='Escape'&&!$('#help').hidden){closeHelp();return}
+  if(upOn) return;
   if(wmOn){                                            // tab Chống copy: phím tắt cho dòng chữ đang chọn
     if(!inField&&wm.sel&&e.key==='Escape'){wm.sel=null;wmNoteForm();wmDraw()}
     if(!inField&&wm.sel&&(e.key==='Delete'||e.key==='Backspace')){e.preventDefault();wmDelNote()}
