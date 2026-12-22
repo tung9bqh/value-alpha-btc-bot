@@ -14,6 +14,9 @@
  *                   status: pending | approved | rejected | revoked
  *   sess:<id>     → {email,name,admin}   (tự hết hạn sau SESSION_DAYS)
  *   rl:<key>      → bộ đếm chống dò mật khẩu / spam đăng ký
+ *   photo:<id>    → ảnh của tab Gửi ảnh: ảnh nhỏ (JPEG) nối liền ảnh chính; ai gửi, lúc nào nằm trong metadata
+ *   photos:stat   → dung lượng, số ảnh trong ngày và theo tháng, tính lại mỗi 5 phút khi cần
+ *   photos:del    → số ảnh đã xoá theo tháng trong ngày hôm nay
  */
 
 const SESSION_DAYS = 7;
@@ -54,6 +57,138 @@ async function rateLimited(env, key, limit, ttl) {
   return false;
 }
 const clearRate = (env, key) => env.USERS.delete('rl:' + key);
+
+/* ---------------- tab Gửi ảnh: kho ảnh chung của nhóm ---------------- */
+const PHOTO_EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' };
+const PHOTO_MAX = 5 * 1024 * 1024;
+const THUMB_MAX = 60 * 1024;
+const PHOTO_PAGE = 60;
+// KV miễn phí: 1 GB, 1.000 lượt ghi và 1.000 lượt xoá mỗi ngày cho CẢ tài khoản Cloudflare. Chừa phần cho đăng nhập và các bot khác.
+const PHOTO_SPACE = 800 * 1024 * 1024;
+const PHOTO_WARN = 700 * 1024 * 1024;
+const PHOTO_DAY = 400;
+const PHOTO_DEL_DAY = 800;
+const PHOTO_DEL_BATCH = 100;
+const PHOTO_ID = /^\d{13}-[0-9a-f]{12}$/;
+const vnDay = t => new Date(t + 7 * 3600e3).toISOString().slice(0, 10);
+const json = (data, status = 200) => new Response(JSON.stringify(data), {
+  status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' },
+});
+/* Tên bị cắt giữa một emoji để lại nửa ký tự, làm encodeURIComponent báo lỗi */
+const uriName = s => encodeURIComponent(s.replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, ''))
+  .replace(/['()*]/g, c => '%' + c.charCodeAt(0).toString(16));
+const photoError = (error, status) => json({ ok: false, error }, status);
+const photoItem = (id, m, session) => ({ id, t: m.t, name: m.n, file: m.f, made: !!m.m, canDelete: !!session.admin || m.e === session.email });
+
+async function photoUsage(env, maxAge = 300e3) {
+  const now = Date.now(), day = vnDay(now);
+  const old = await env.USERS.get('photos:stat', 'json');
+  if (old && old.day === day && now - old.at < maxAge && old.months) return old;
+  const stat = { at: now, day, bytes: 0, today: 0, months: {} };
+  let cursor;
+  do {
+    const r = await env.USERS.list({ prefix: 'photo:', cursor });
+    for (const k of r.keys) {
+      if (!k.metadata) continue;
+      const { t, s } = k.metadata, d = vnDay(t), m = (stat.months[d.slice(0, 7)] ??= { n: 0, bytes: 0 });
+      stat.bytes += s; m.bytes += s; m.n++;
+      if (d === day) stat.today++;
+    }
+    cursor = r.list_complete ? null : r.cursor;
+  } while (cursor);
+  await env.USERS.put('photos:stat', JSON.stringify(stat));
+  return stat;
+}
+
+/** Mọi id ảnh của một tháng (giờ Việt Nam), mới nhất trước. */
+async function photoMonth(env, month) {
+  const ids = [];
+  let cursor;
+  do {
+    const r = await env.USERS.list({ prefix: 'photo:', cursor });
+    for (const k of r.keys) if (k.metadata && vnDay(k.metadata.t).startsWith(month + '-')) ids.push(k.name.slice(6));
+    cursor = r.list_complete ? null : r.cursor;
+  } while (cursor);
+  return ids;
+}
+
+/** Quản trị viên xoá một nhóm ảnh theo danh sách id đã xác nhận trên màn hình. */
+async function deletePhotos(env, request) {
+  const body = await request.json().catch(() => null), ids = body && body.ids;
+  if (!Array.isArray(ids) || !ids.length || ids.length > PHOTO_DEL_BATCH || !ids.every(x => typeof x === 'string' && PHOTO_ID.test(x))) return photoError('bad_request', 400);
+  const day = vnDay(Date.now()), old = await env.USERS.get('photos:del', 'json');
+  const used = old && old.day === day ? old.n : 0;
+  if (used + ids.length > PHOTO_DEL_DAY) return photoError('delete_limit', 429);
+  await env.USERS.put('photos:del', JSON.stringify({ day, n: used + ids.length }), { expirationTtl: 2 * 86400 });
+  await Promise.all(ids.map(x => env.USERS.delete('photo:' + x)));
+  return json({ ok: true });
+}
+
+async function photosApi(env, request, session, id, url) {
+  const method = request.method;
+  if (!id && (method === 'DELETE' || url.searchParams.has('month'))) {
+    if (!session.admin) return photoError('forbidden', 403);
+    if (method === 'DELETE') return deletePhotos(env, request);
+    const month = url.searchParams.get('month');
+    if (method !== 'GET' || !/^\d{4}-\d{2}$/.test(month)) return photoError('bad_request', 400);
+    return json({ ok: true, ids: await photoMonth(env, month) });
+  }
+  if (!id) {
+    if (method === 'GET') {   // id bắt đầu bằng thời gian đảo ngược nên ảnh mới nhất luôn đứng đầu
+      const cursor = url.searchParams.get('cursor') || undefined;
+      const r = await env.USERS.list({ prefix: 'photo:', limit: PHOTO_PAGE, cursor });
+      const out = { ok: true, me: session.name, cursor: r.list_complete ? null : r.cursor,
+        items: r.keys.filter(k => k.metadata).map(k => photoItem(k.name.slice(6), k.metadata, session)) };
+      if (!cursor) {   // thành viên chỉ đọc số đã tính sẵn, đủ để biết kho sắp đầy
+        const use = session.admin ? await photoUsage(env) : await env.USERS.get('photos:stat', 'json');
+        out.nearFull = !!use && use.bytes >= PHOTO_WARN;
+        if (session.admin) out.usage = { bytes: use.bytes, max: PHOTO_SPACE, warn: PHOTO_WARN, months: use.months, perDay: PHOTO_DEL_DAY, batch: PHOTO_DEL_BATCH };
+      }
+      return json(out);
+    }
+    if (method !== 'POST') return photoError('bad_method', 405);
+    const type = request.headers.get('X-Photo-Type') || '';
+    if (!Object.hasOwn(PHOTO_EXT, type)) return photoError('bad_type', 415);
+    if (+(request.headers.get('Content-Length') || 0) > PHOTO_MAX + THUMB_MAX) return photoError('too_big', 413);
+    const body = await request.arrayBuffer();
+    const thumb = +(request.headers.get('X-Thumb-Size') || 0);
+    if (!Number.isInteger(thumb) || thumb < 1 || thumb > THUMB_MAX || body.byteLength <= thumb) return photoError('empty', 400);
+    if (body.byteLength - thumb > PHOTO_MAX) return photoError('too_big', 413);
+    let use = await photoUsage(env);
+    if (use.bytes + body.byteLength > PHOTO_SPACE) use = await photoUsage(env, 60e3);   // có thể vừa xoá bớt
+    if (use.bytes + body.byteLength > PHOTO_SPACE) return photoError('full', 507);
+    if (use.today >= PHOTO_DAY) return photoError('day_limit', 429);
+    let file = '';
+    try { file = decodeURIComponent(request.headers.get('X-Photo-Name') || ''); } catch (e) { /* tên hỏng: để trống */ }
+    file = file.replace(/[\u0000-\u001f\u007f\\/:*?"<>|]+/g, ' ').replace(/\.[^.]*$/, '').trim().slice(0, 80) || 'ảnh';
+    // Tên và email lấy từ phiên đăng nhập, không lấy từ trình duyệt
+    const t = Date.now(), key = String(9999999999999 - t).padStart(13, '0') + '-' + randHex(6);
+    const meta = { t, n: session.name, e: session.email, f: file, y: type, s: body.byteLength, h: thumb, m: request.headers.get('X-Photo-Made') === '1' ? 1 : 0 };
+    await env.USERS.put('photo:' + key, body, { metadata: meta });
+    return json({ ok: true, item: photoItem(key, meta, session) });
+  }
+
+  if (!PHOTO_ID.test(id)) return photoError('not_found', 404);
+  if (method === 'GET') {
+    const { value, metadata: m } = await env.USERS.getWithMetadata('photo:' + id, 'arrayBuffer');
+    if (!value || !m) return photoError('not_found', 404);
+    const small = url.searchParams.has('thumb');
+    const ext = Object.hasOwn(PHOTO_EXT, m.y) ? PHOTO_EXT[m.y] : '';
+    if (!ext) return photoError('not_found', 404);
+    return new Response(small ? value.slice(0, m.h) : value.slice(m.h), { headers: {
+      'Content-Type': small ? 'image/jpeg' : m.y, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, max-age=604800, immutable',
+      'Content-Disposition': `inline; filename*=UTF-8''${uriName(`${vnDay(m.t)} ${m.n} - ${m.f}.${ext}`)}`,
+    } });
+  }
+  if (method === 'DELETE') {   // chỉ người gửi hoặc quản trị viên
+    const { value, metadata: m } = await env.USERS.getWithMetadata('photo:' + id, 'stream');
+    if (value) await value.cancel();
+    if (m && !photoItem(id, m, session).canDelete) return photoError('forbidden', 403);
+    if (m) await env.USERS.delete('photo:' + id);
+    return json({ ok: true });
+  }
+  return photoError('bad_method', 405);
+}
 
 /* ---------------- giao diện các trang đăng nhập ---------------- */
 const CSS = `
@@ -199,7 +334,7 @@ export async function onRequest(context) {
   const adminPass = String(env.ADMIN_PASSWORD || '');
   const adminReady = okEmail(adminEmail) && adminPass.length >= 10;
 
-  if (method === 'POST' && !sameOrigin(request)) return page('Lỗi', '<h1>Yêu cầu không hợp lệ</h1>', { status: 403 });
+  if (method !== 'GET' && method !== 'HEAD' && !sameOrigin(request)) return page('Lỗi', '<h1>Yêu cầu không hợp lệ</h1>', { status: 403 });
 
   /* ----- Đăng ký ----- */
   if (path === '/register') {
@@ -292,6 +427,12 @@ export async function onRequest(context) {
       return adminPage(env, msgBox('ok', `${done} ${label}.`));
     }
     return new Response('Method not allowed', { status: 405 });
+  }
+
+  /* ----- Tab Gửi ảnh ----- */
+  if (path === '/api/photos' || path.startsWith('/api/photos/')) {
+    try { return await photosApi(env, request, session, path.slice(12), url); }
+    catch (e) { console.error('photos:', e && e.message); return photoError('server_error', 500); }
   }
 
   /* ----- Avatar ảnh chụp ngẫu nhiên: tải hộ từ kho ảnh miễn phí (cùng tên miền với app nên không bị trình chặn quảng cáo chặn) ----- */
