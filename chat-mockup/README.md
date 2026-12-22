@@ -12,7 +12,8 @@ không tải được app – việc chặn diễn ra trên máy chủ.
 | `functions/_middleware.js` | Đăng ký, đăng nhập, trang duyệt nhân viên, chặn truy cập |
 
 Trang có sẵn: `/register` (đăng ký) · `/login` (đăng nhập) · `/admin` (duyệt, chỉ quản trị viên) · `/logout` ·
-`/avatar` (tải hộ một ảnh ngẫu nhiên từ Lorem Picsum cho nút 🎲, chỉ khi đã đăng nhập).
+`/avatar` (tải hộ một ảnh ngẫu nhiên từ Lorem Picsum cho nút 🎲, chỉ khi đã đăng nhập) ·
+`/api/photos` (kho ảnh của tab 📤 Gửi ảnh, chỉ khi đã đăng nhập).
 
 ## Cài đặt lần đầu trên Cloudflare (khoảng 10 phút)
 
@@ -43,7 +44,19 @@ Trang có sẵn: `/register` (đăng ký) · `/login` (đăng nhập) · `/admin
 
 Trong app, tab **🛡 Chống copy** gắn watermark chéo (tự nhập chữ, chỉnh độ đậm / cỡ / góc / khoảng cách / màu) và cho
 thêm chữ ở vị trí bất kỳ lên ảnh. Ảnh đưa vào bằng "Lấy ảnh đang làm", chọn file, kéo-thả hoặc dán; xuất ra PNG đúng
-kích thước gốc. Mọi xử lý diễn ra trong trình duyệt, ảnh không được gửi lên máy chủ.
+kích thước gốc. Mọi xử lý diễn ra trong trình duyệt, ảnh chỉ lên máy chủ khi bấm **📤 Gửi ảnh**.
+
+## Tab Gửi ảnh (kho ảnh chung)
+
+Thành viên đã duyệt gửi ảnh vào kho chung ngay trong web: chọn file, kéo-thả, dán, hoặc bấm **📤 Gửi ảnh** ở bảng xuất ảnh /
+menu chuột phải để gửi thẳng ảnh vừa tạo. Kho hiện theo từng ngày (giờ Việt Nam), kèm giờ và tên tài khoản người gửi.
+Mọi thành viên đã duyệt đều xem, **Copy** và **Tải về** được tất cả ảnh. Ảnh gửi thẳng từ công cụ được gắn nhãn **Ảnh dựng**. Người gửi xoá được ảnh của mình, quản trị viên xoá được mọi ảnh.
+
+Ảnh nằm trong KV `USERS` (khoá `photo:<id>`), không cần cấu hình thêm. Trình duyệt nén ảnh trước khi gửi (JPEG, tối đa 8 MP).
+Mức trần đặt ở đầu phần "tab Gửi ảnh" của `functions/_middleware.js`: 800 MB tổng và 400 ảnh mỗi ngày, vì gói miễn phí của KV
+chỉ có 1 GB và 1.000 lượt ghi mỗi ngày cho cả tài khoản Cloudflare, dùng chung với phần đăng nhập. Quản trị viên thấy dung
+lượng đã dùng trong tab. Từ 700 MB tab hiện cảnh báo cho cả nhóm. Quản trị viên xoá được ảnh cũ theo từng tháng, tối đa 800 ảnh
+mỗi ngày vì KV miễn phí chỉ cho 1.000 lượt xoá mỗi ngày và phần đăng nhập cũng cần. Cần nhiều chỗ hơn thì chuyển sang R2.
 
 ## Lưu dữ liệu trong trình duyệt
 
