@@ -1,0 +1,39 @@
+{
+  "date": "2026-12-13",
+  "session": "us",
+  "posted_at": 1797163241,
+  "expires_at": 1797211800,
+  "direction": "SHORT",
+  "lo": 47700,
+  "hi": 47800,
+  "entry": 47750.0,
+  "sl": 48346.88,
+  "tp1": 47272.5,
+  "tp2": 46986.0,
+  "cancel": 47944.12,
+  "message_ids": [
+    1818
+  ],
+  "alerts_sent": [
+    "entry@1797163200",
+    "cancel_exit@1797174000"
+  ],
+  "recap_sent": true,
+  "result": {
+    "status": "cancel_exit",
+    "r": -0.32703390966358054,
+    "events": [
+      {
+        "t": 1797163200,
+        "kind": "entry",
+        "price": 47750.0
+      },
+      {
+        "t": 1797174000,
+        "kind": "cancel_exit",
+        "price": 47945.2,
+        "r": -0.32703390966358054
+      }
+    ]
+  }
+}

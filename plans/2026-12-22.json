@@ -1,0 +1,36 @@
+{
+  "date": "2026-12-22",
+  "session": "asia",
+  "posted_at": 1797903047,
+  "expires_at": 1797940800,
+  "direction": "SHORT",
+  "lo": 44970,
+  "hi": 45060,
+  "entry": 45015.0,
+  "sl": 45577.69,
+  "tp1": 44564.85,
+  "tp2": 44294.76,
+  "cancel": 45254.0,
+  "message_ids": [
+    1937,
+    1938
+  ],
+  "alerts_sent": [],
+  "recap_sent": true,
+  "result": {
+    "status": "sl",
+    "r": -1.0,
+    "events": [
+      {
+        "t": 1797903900,
+        "kind": "entry",
+        "price": 45015.0
+      },
+      {
+        "t": 1797906600,
+        "kind": "sl",
+        "price": 45577.69
+      }
+    ]
+  }
+}
