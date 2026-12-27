@@ -345,6 +345,18 @@ def mtf_summary(a, data):
     return chain, conclusion
 
 
+def kk_fmt(x):
+    """Short price notation used in the 08:30 post: 49580 -> '49k6', 50000 -> '50k'."""
+    v = round_to(x, 100)
+    k, h = divmod(int(v), 1000)
+    return f"{k:,}k{h // 100}" if h else f"{k:,}k"
+
+
+def entry_line(st):
+    """08:30 post: entry and targets only (no stop-loss in the text)."""
+    return f"Entry zone: {kk_fmt(st['entry'])} | TP1: {kk_fmt(st['tp1'])} | TP2: {kk_fmt(st['tp2'])}."
+
+
 def setup_lines(st):
     return [f"• Entry: {k_fmt(st['entry'])} | SL: {k_fmt(st['sl'])} | "
             f"TP1: {k_fmt(st['tp1'])} | TP2: {k_fmt(st['tp2'])}"]
@@ -387,7 +399,7 @@ def build_post(a, data, now):
         f"{'🔴' if short else '🟢'} <b>Primary {word}: {zone}</b>",
         f"Wait for price to {'rebound' if short else 'pull back'} into this zone and show "
         f"{'bearish' if short else 'bullish'} rejection. {html.escape(why)}.",
-        *setup_lines(p),
+        entry_line(p),
         "",
         f"🚫 <b>Cancel {word} Scenario</b>",
         f"• An H1 candle closes {'above' if short else 'below'} {k_fmt(p['cancel'])}"
