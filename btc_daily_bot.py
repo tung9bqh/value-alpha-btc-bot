@@ -806,6 +806,9 @@ def main():
         wait_until(args.wait_until)
 
     data, source = fetch_market()
+    if args.dry_run:
+        with open("market.json", "w") as f:
+            json.dump(data, f)
     analysis = analyze(data)
     now = datetime.now(TZ)
     if args.session == "us":
