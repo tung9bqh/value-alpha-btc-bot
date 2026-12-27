@@ -516,6 +516,17 @@ def visible_len(text):
 
 # --------------------------------------------------------------- image
 
+def make_plan_image(data, a, now, path, session=None):
+    """The Chrome-rendered card; falls back to the matplotlib chart so a post is never lost."""
+    try:
+        import plan_image
+        plan_image.draw(data, a, now, path, session)
+        print("Plan image: card (Chrome)", file=sys.stderr)
+    except Exception as e:  # noqa: BLE001
+        print(f"Plan image: card failed, using the matplotlib fallback: {e}", file=sys.stderr)
+        draw_plan_image(data, a, now, path, session)
+
+
 def draw_plan_image(data, a, now, path, session=None):
     import matplotlib
     matplotlib.use("Agg")
@@ -810,10 +821,10 @@ def main():
     now = datetime.now(TZ)
     if args.session == "us":
         text = build_us_post(analysis, data, now, args.state_dir)
-        draw_plan_image(data, analysis, now, args.chart_out, session="US SESSION")
+        make_plan_image(data, analysis, now, args.chart_out, session="US SESSION")
     else:
         text = build_post(analysis, data, now)
-        draw_plan_image(data, analysis, now, args.chart_out)
+        make_plan_image(data, analysis, now, args.chart_out)
 
     if args.dry_run and args.session == "us":
         print(text)

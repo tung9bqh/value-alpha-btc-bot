@@ -4,17 +4,18 @@ Tự động đăng **kế hoạch giao dịch BTC hằng ngày (tiếng Anh)** 
 *Value Alpha Crypto* lúc **08:30 sáng (giờ Việt Nam)**, chạy miễn phí bằng GitHub Actions.
 
 ## Nội dung mỗi bài
-**Ảnh plan khung M15**: header BTCUSDT + kịch bản ưu tiên (LONG/SHORT), ngày, khung M15,
-chart nến với EMA20/50/200, vùng chờ vào lệnh + mũi tên kịch bản, SL/TP1/TP2, giá hiện tại,
-khung *Entry Conditions* (3 điều kiện) và cảnh báo *Don't FOMO*.
+**Ảnh plan khung M15** (`plan_image.py`, vẽ bằng Chrome có sẵn trên GitHub Actions, 2560×1440): bên trái là hướng
+LONG/SHORT và bảng TP2, TP1, Entry, Cancel; bên phải là nến 24 giờ gần nhất với EMA20/50/200, vùng Entry, đường dự phóng
+qua TP1 tới TP2 và kịch bản huỷ; dưới cùng là 3 điều kiện vào lệnh. Không hiện SL.
+Chrome lỗi thì bot tự dùng ảnh matplotlib kiểu cũ, bài vẫn được đăng.
 
 **Bài viết (tiếng Anh)**:
 - `BTCUSDT UPDATE — <ngày>` và `PRIMARY BIAS: LONG/SHORT`
-- `MULTI-TIMEFRAME ANALYSIS`: 1 đoạn xâu chuỗi H4 → H1 → M30/M15 (cấu trúc đỉnh/đáy, EMA, RSI) + 1 dòng `Conclusion`
-- `KEY ZONE`: 1 kịch bản Primary (vùng hồi/điều chỉnh) với Entry (giữa vùng), **SL cố định 1.2%**,
-  **TP1 = RR 1:1**, **TP2 = RR 1:1.5**
-- `Cancel Scenario`: khi nào huỷ kịch bản (H1 đóng nến phá cấu trúc, giá chạy tới TP1 trước khi vào vùng,
-  hết ngày không chạm vùng)
+- `MULTI-TIMEFRAME ANALYSIS`: 1 đoạn xâu chuỗi H4 → H1 → M30/M15 (vị trí so với EMA, hỗ trợ/kháng cự) + 1 dòng `Conclusion`
+- `KEY ZONE`: 1 kịch bản Primary (vùng hồi/điều chỉnh) và dòng `Entry zone | TP1 | TP2` (TP1 1%, TP2 1.6%).
+  SL (1.25%) chỉ tính ngầm để đặt mốc huỷ và lưu kết quả, không đăng
+- `Cancel Scenario`: huỷ khi nến H1 đóng qua mốc huỷ
+- Mọi mức giá làm tròn tới hàng trăm, viết kiểu `49k6`
 - `ALTCOIN WATCHLIST`: 5 đồng ngẫu nhiên mỗi ngày từ ETH, SOL, XAUT, BNB, LTC, SUI, XRP, LINK, AVAX, DOT,
   NEAR, ADA, DOGE, UNI, ZEC (cùng một ngày luôn ra cùng 5 đồng)
 - Disclaimer
@@ -22,11 +23,11 @@ khung *Entry Conditions* (3 điều kiện) và cảnh báo *Don't FOMO*.
 Dữ liệu: hợp đồng vĩnh cửu **BTCUSDT.P** trên **Bitget** (dự phòng: OKX `BTC-USDT-SWAP`).
 Không cần API key. Trọng số quyết định LONG/SHORT: H4 20%, H1 35%, M30 25%, M15 20%.
 
-Tuỳ chỉnh qua biến môi trường: `SL_PCT` (mặc định `1.2`), `ALTCOIN_POOL` (danh sách coin để chọn ngẫu nhiên).
+Tuỳ chỉnh qua biến môi trường: `SL_PCT` (mặc định `1.25`), `ALTCOIN_POOL` (danh sách coin để chọn ngẫu nhiên).
 
 ## Bài phiên Mỹ 19:00 (tự động, từ 04/11/2026; nghỉ tối thứ Bảy và Chủ nhật)
 - Ảnh plan M15 (nhãn **US SESSION**) + phân tích ngắn (~100–150 từ): giá đã đi bao nhiêu từ sáng, plan sáng ra sao,
-  vị trí so với EMA20/50/200 + RSI + động lượng, kháng cự/hỗ trợ, **nên Long/Short phiên Mỹ** kèm Entry/SL/TP và
+  vị trí so với EMA20/50/200 + RSI + động lượng, kháng cự/hỗ trợ, **nên Long/Short phiên Mỹ** kèm Entry/TP và
   mốc huỷ, tin đỏ trong đêm (từ lịch kinh tế).
 - Plan sáng có hiệu lực **08:30 → 19:00**, plan phiên Mỹ **19:00 → 08:30** hôm sau (dùng khi tính kết quả).
 
@@ -47,7 +48,7 @@ Tuỳ chỉnh qua biến môi trường: `SL_PCT` (mặc định `1.2`), `ALTCOI
   kèm caption ghi giờ UTC và UTC+7.
 - **Ngày không có tin đỏ thì không đăng gì.**
 - Chạy thử: tab *Actions → Economic Calendar (EN channel) → Run workflow* (để tích `dry_run`).
-- Font tiêu đề (Anton, Bebas Neue, Great Vibes) nằm trong `fonts/`, giấy phép SIL Open Font License.
+- Font (Anton, Bebas Neue, Great Vibes; Barlow cho ảnh plan BTC) nằm trong `fonts/`, giấy phép SIL Open Font License.
 
 ## Call tín hiệu từ TradingView (M5)
 Chỉ báo *EMA V2.1 Pro* trên TradingView gửi alert qua webhook tới một **Cloudflare Worker** (`tv-relay/`),
