@@ -282,10 +282,20 @@ def round_to(x, step):
     return round(x / step) * step
 
 
-def k_fmt(x, step=10):
-    """82000 -> '82K', 80450 -> '80.45K', 80800 -> '80.8K'."""
-    v = round_to(x, step) / 1000
-    return f"{v:,.2f}".rstrip("0").rstrip(".") + "K"
+def k_fmt(x, step=None):
+    """Every price in the posts and the image: rounded to the hundred, '49k6' style (50000 -> '50k').
+
+    `step` is ignored and kept only for older call sites.
+    """
+    v = round_to(x, 100)
+    k, h = divmod(int(v), 1000)
+    return f"{k:,}k{h // 100}" if h else f"{k:,}k"
+
+
+def zone_fmt(lo, hi, sep="–"):
+    """A price zone in k notation; one value when both ends round to the same hundred."""
+    a, b = k_fmt(lo), k_fmt(hi)
+    return a if a == b else f"{a}{sep}{b}"
 
 
 def join_words(items):
@@ -345,11 +355,7 @@ def mtf_summary(a, data):
     return chain, conclusion
 
 
-def kk_fmt(x):
-    """Short price notation used in the 08:30 post: 49580 -> '49k6', 50000 -> '50k'."""
-    v = round_to(x, 100)
-    k, h = divmod(int(v), 1000)
-    return f"{k:,}k{h // 100}" if h else f"{k:,}k"
+kk_fmt = k_fmt
 
 
 def entry_line(st):
@@ -371,7 +377,7 @@ def build_post(a, data, now):
     short = a["direction"] == "SHORT"
     p = a["primary"]
     word = "Short" if short else "Long"
-    zone = f"{k_fmt(p['lo'])}–{k_fmt(p['hi'])}"
+    zone = zone_fmt(p["lo"], p["hi"])
     if p["reasons"]:
         why = f"This area aligns with {join_words(p['reasons'])}"
     else:
@@ -483,7 +489,7 @@ def build_us_post(a, data, now, state_dir=None):
     elif res and sup:
         context.append(f"Key levels: resistance {k_fmt(res[1], 100)}, support {k_fmt(sup[1], 100)}.")
 
-    zone = f"{k_fmt(p['lo'])}–{k_fmt(p['hi'])}"
+    zone = zone_fmt(p["lo"], p["hi"])
     if a["setup"] == "resistance":
         plan = f"For the US session, favour a SHORT from resistance at {zone} once price shows rejection."
     elif a["setup"] == "support":
@@ -640,7 +646,7 @@ def draw_plan_image(data, a, now, path, session=None):
         return (sum(abs(y - m) < half for m in marks_y) + (p["lo"] - half < y < p["hi"] + half) * 2
                 + (not (y + half < c_lo or y - half > c_hi)))
     cy = min(options, key=clash)
-    ax.text(cx, cy, f"{a['direction']} ZONE:\n{k_fmt(p['lo'])} – {k_fmt(p['hi'])}",
+    ax.text(cx, cy, f"{a['direction']} ZONE:\n{zone_fmt(p['lo'], p['hi'], ' – ')}",
             color=fg, fontsize=15, fontweight="bold", ha="center", va="center", linespacing=1.4, zorder=7,
             bbox=dict(boxstyle="round,pad=0.5", facecolor="#1a0b0e" if short else "#0b1a10",
                       edgecolor=accent, linewidth=2))
@@ -671,7 +677,7 @@ def draw_plan_image(data, a, now, path, session=None):
     box(0.705, 0.30, 0.282, 0.555, gold, face="#0d0f14")
     ov.text(0.728, 0.80, "◎", color=gold, fontsize=30, va="center", ha="center")
     ov.text(0.75, 0.80, "ENTRY CONDITIONS", color=gold, fontsize=22, fontweight="bold", va="center")
-    zone_txt = f"{k_fmt(p['lo'])} – {k_fmt(p['hi'])}"
+    zone_txt = zone_fmt(p["lo"], p["hi"], " – ")
     items = [
         (f"Price {'rebounds' if short else 'pulls back'} into", zone_txt),
         (f"{'Bearish' if short else 'Bullish'} rejection /\nreversal candle appears", None),
