@@ -76,7 +76,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          mkdir -p /tmp/preview && cp btc_plan.png preview.txt market.json /tmp/preview/
+          mkdir -p /tmp/preview && cp btc_plan.png preview.txt /tmp/preview/
           cd /tmp/preview
           git init -q -b preview
           git add .
