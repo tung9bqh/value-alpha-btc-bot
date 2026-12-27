@@ -363,11 +363,6 @@ def entry_line(st):
     return f"Entry zone: {kk_fmt(st['entry'])} | TP1: {kk_fmt(st['tp1'])} | TP2: {kk_fmt(st['tp2'])}."
 
 
-def setup_lines(st):
-    return [f"• Entry: {k_fmt(st['entry'])} | SL: {k_fmt(st['sl'])} | "
-            f"TP1: {k_fmt(st['tp1'])} | TP2: {k_fmt(st['tp2'])}"]
-
-
 def pick_altcoins(now):
     """Five random coins from the pool; seeded by date so every run on the same day agrees."""
     return random.Random(now.strftime("%Y-%m-%d")).sample(ALTCOIN_POOL, min(ALTCOIN_PICKS, len(ALTCOIN_POOL)))
@@ -507,7 +502,7 @@ def build_us_post(a, data, now, state_dir=None):
         html.escape(" ".join(context)),
         "",
         html.escape(plan),
-        *setup_lines(p),
+        entry_line(p),
     ]
     if news:
         lines += ["", f"⚠️ <b>Tonight:</b> {html.escape(news)} — expect volatility, avoid entries right before releases."]
@@ -584,7 +579,7 @@ def draw_plan_image(data, a, now, path, session=None):
     price = a["price"]
     zone_mid = (p["lo"] + p["hi"]) / 2
     warn = "#f59e0b"
-    levels = [p["sl"], p["tp1"], p["tp2"], p["lo"], p["hi"], p["cancel"]]
+    levels = [p["tp1"], p["tp2"], p["lo"], p["hi"], p["cancel"]]
     # y range: frame the plan (zone, SL, TPs, cancel, price); show recent candles only up to a
     # bit beyond it, so an old spike cannot squash the zone into a thin line
     lv_lo, lv_hi = min(levels + [price]), max(levels + [price])
@@ -602,7 +597,7 @@ def draw_plan_image(data, a, now, path, session=None):
     zx0 = n - 48
     ax.fill_between([zx0, xmax], p["lo"], p["hi"], color=accent, alpha=0.32, linewidth=0)
     ax.hlines([p["lo"], p["hi"]], zx0, xmax, color=accent, linewidth=1, alpha=0.8)
-    marks = [("SL", p["sl"], down, (0, (5, 4))), ("TP1", p["tp1"], up, (0, (5, 4))),
+    marks = [("TP1", p["tp1"], up, (0, (5, 4))),
              ("TP2", p["tp2"], up, (0, (5, 4))), ("CANCEL PLAN", p["cancel"], warn, (0, (8, 3, 2, 3)))]
     last_y = None
     for name, y, col, style in sorted(marks, key=lambda m: m[1]):
