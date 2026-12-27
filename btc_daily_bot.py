@@ -44,6 +44,7 @@ ENTRY_DIST_PCT = 0.35  # entry this far from the current price, inside the analy
 ZONE_HALF_PCT = 0.10   # zone = entry +/- this
 SR_NEAR_PCT = 0.40     # price within this of a support/resistance level counts as "at" the level
 US_SESSION_START = "2026-11-04"  # first day of the 19:00 US-session post
+US_SESSION_SKIP_DAYS = (5, 6)    # no automatic US-session post on Saturday and Sunday evenings
 # Per-plan result posts (the 08:30 "PLAN RESULT" recap) are off; results are still computed for
 # the Monday weekly track record. Set POST_PLAN_RECAPS=1 to bring the recap back.
 POST_PLAN_RECAPS = os.environ.get("POST_PLAN_RECAPS", "0") == "1"
@@ -778,6 +779,10 @@ def main():
         day = plan_tracker.session_date(datetime.now(TZ), args.session)
         return os.path.exists(os.path.join(args.state_dir, "plans", plan_tracker.plan_filename(day, args.session)))
 
+    if (args.session == "us" and args.once_per_day and not args.dry_run
+            and datetime.now(TZ).weekday() in US_SESSION_SKIP_DAYS):  # automatic runs only; Post NOW still works
+        print("No US-session post on Saturday/Sunday - skipping.")
+        return 0
     if args.session == "us" and not args.dry_run and f"{datetime.now(TZ):%Y-%m-%d}" < US_SESSION_START:
         print(f"US-session posts start on {US_SESSION_START} - skipping.")
         return 0
