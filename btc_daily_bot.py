@@ -308,26 +308,19 @@ def momentum(sg):
 
 
 def mtf_summary(a, data):
-    """One chained paragraph H4 -> H1 -> M30/M15 (EMA20/50/200, RSI, momentum, S/R) plus a conclusion."""
+    """Short chained paragraph H4 -> H1 -> M30/M15 (price vs EMA20/50/200, key level) plus a conclusion."""
     sig, price, short = a["sig"], a["price"], a["direction"] == "SHORT"
     h4, h1, m30, m15 = (sig[tf] for tf in ("H4", "H1", "M30", "M15"))
-    swings = pivots(data["H4"][-90:], 3, "h" if short else "l")[-4:]
-    trending = len(swings) >= 2 and all((b < x) if short else (b > x) for x, b in zip(swings, swings[1:]))
-    structure = ""
-    if trending:
-        structure = f" with {'lower highs' if short else 'higher lows'} ({k_fmt(swings[0], 100)} → {k_fmt(swings[-1], 100)})"
-    chain = (f"H4 trades {ema_position(h4)}{structure} (RSI {h4['rsi']:.0f}, {momentum(h4)}); "
-             f"H1 is {ema_position(h1)} (RSI {h1['rsi']:.0f}); "
+    chain = (f"H4 trades {ema_position(h4)}; H1 is {ema_position(h1)}; "
              + (f"M30/M15 are {ema_position(m15)}" if ema_position(m30) == ema_position(m15)
-                else f"M30 is {ema_position(m30)} and M15 {ema_position(m15)}")
-             + f" (RSI {m15['rsi']:.0f}, {momentum(m15)}).")
+                else f"M30 is {ema_position(m30)} and M15 {ema_position(m15)}") + ".")
     res, sup = a["res"], a["sup"]
     if a["at_res"]:
-        chain += f" Price is testing resistance at {k_fmt(res[1], 100)} ({res[0]})."
+        chain += f" Price is testing resistance at {k_fmt(res[1], 100)}"
     elif a["at_sup"]:
-        chain += f" Price is testing support at {k_fmt(sup[1], 100)} ({sup[0]})."
+        chain += f" Price is testing support at {k_fmt(sup[1], 100)}"
     elif res and sup:
-        chain += f" Nearest resistance {k_fmt(res[1], 100)}, support {k_fmt(sup[1], 100)}."
+        chain += f" Nearest resistance {k_fmt(res[1], 100)}, support {k_fmt(sup[1], 100)}"
 
     want = "Bearish" if short else "Bullish"
     aligned = sum(sig[tf]["trend"] == want for tf in TIMEFRAMES)
@@ -391,24 +384,19 @@ def build_post(a, data, now):
         f"🎯 <b>KEY {a['direction']} ZONE</b>",
         "",
         f"{'🔴' if short else '🟢'} <b>Primary {word}: {zone}</b>",
-        f"Wait for price to {'rebound' if short else 'pull back'} into this zone (~{ENTRY_DIST_PCT:g}% from current "
-        f"price) and show {'bearish' if short else 'bullish'} rejection. {html.escape(why)}.",
+        f"Wait for price to {'rebound' if short else 'pull back'} into this zone and show "
+        f"{'bearish' if short else 'bullish'} rejection. {html.escape(why)}.",
         *setup_lines(p),
         "",
         f"🚫 <b>Cancel {word} Scenario</b>",
         f"• An H1 candle closes {'above' if short else 'below'} {k_fmt(p['cancel'])}"
         + (f" ({html.escape(p['cancel_ref'])})" if p.get("cancel_ref") else "")
         + " — BTC is moving against the analysis: exit or stand aside.",
-        f"• Price {'drops' if short else 'rallies'} to {k_fmt(p['tp1'])} before reaching the zone — "
-        "the move has played out: do not chase.",
-        "• The zone is not reached by the end of the day — the plan expires.",
         "",
         "📊 <b>ALTCOIN WATCHLIST</b>",
-        f"Keep an eye on {alts}. Combine our trading indicators with technical analysis and wait for "
-        "confirmation before entering any trade.",
+        f"Keep an eye on {alts}.",
         "",
-        "⚠️ <i>This analysis is for reference only, not financial advice. Always manage your risk and "
-        "trade according to your plan.</i>",
+        "⚠️ <i>This analysis is for reference only, not financial advice</i>",
     ]
     return "\n".join(lines)
 
