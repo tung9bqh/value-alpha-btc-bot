@@ -304,20 +304,6 @@ def join_words(items):
     return ", ".join(items[:-1]) + f", and {items[-1]}"
 
 
-def ema_position(sg):
-    """'below EMA20/50/200', 'above EMA20/50/200' or 'above EMA20, below EMA50/200'."""
-    ups = [str(n) for n, up in sg["above"].items() if up]
-    downs = [str(n) for n, up in sg["above"].items() if not up]
-    parts = ([f"above EMA{'/'.join(ups)}"] if ups else []) + ([f"below EMA{'/'.join(downs)}"] if downs else [])
-    return ", ".join(parts)
-
-
-def momentum(sg):
-    if sg["macd"] > 0:
-        return "bullish momentum building" if sg["macd_rising"] else "bullish momentum fading"
-    return "bearish momentum fading" if sg["macd_rising"] else "bearish momentum building"
-
-
 def conclusion_text(a):
     """One or two sentences under the bias: how the timeframes line up and what to wait for."""
     sig, short = a["sig"], a["direction"] == "SHORT"
@@ -357,7 +343,8 @@ def pick_altcoins(now):
     return random.Random(now.strftime("%Y-%m-%d")).sample(ALTCOIN_POOL, min(ALTCOIN_PICKS, len(ALTCOIN_POOL)))
 
 
-def build_post(a, data, now):
+def build_post(a, data, now, session=None):
+    """The 08:30 post; the 19:00 one is the same with "(US SESSION)" in the title."""
     short = a["direction"] == "SHORT"
     p = a["primary"]
     word = "Short" if short else "Long"
@@ -374,7 +361,7 @@ def build_post(a, data, now):
     alts = join_words([f"${c}" for c in pick_altcoins(now)])
 
     lines = [
-        f"{'📉' if short else '📈'} <b>BTCUSDT UPDATE — {now:%B %d, %Y}</b>".upper().replace("<B>", "<b>").replace("</B>", "</b>"),
+        f"{'📉' if short else '📈'} <b>BTCUSDT UPDATE{f' ({session})' if session else ''} — {now:%B %d, %Y}</b>".upper().replace("<B>", "<b>").replace("</B>", "</b>"),
         "",
         f"{'🔴' if short else '🟢'} <b>PRIMARY BIAS: {a['direction']}</b>",
         html.escape(conclusion_text(a)),
@@ -396,101 +383,6 @@ def build_post(a, data, now):
         "",
         "⚠️ <i>This analysis is for reference only, not financial advice</i>",
     ]
-    return "\n".join(lines)
-
-
-def morning_status(state_dir, data, now):
-    """One sentence on how this morning's plan has played out so far (None if unknown)."""
-    if not state_dir:
-        return None
-    path = os.path.join(state_dir, "plans", f"{now:%Y-%m-%d}.json")
-    if not os.path.exists(path):
-        return None
-    import plan_tracker
-    with open(path) as f:
-        plan = json.load(f)
-    res = plan_tracker.replay(plan, data["M15"], int(now.timestamp()))
-    word = plan["direction"].title()
-    kinds = [e["kind"] for e in res["events"]]
-    if res["status"] == "unknown":
-        return None
-    if not kinds:
-        return f"The morning {word} plan has not been triggered yet."
-    last = kinds[-1]
-    return {
-        "entry": f"The morning {word} is open from {k_fmt(plan['entry'])}.",
-        "tp1": f"The morning {word} has hit TP1 ({k_fmt(plan['tp1'])}); the rest runs with the stop at entry.",
-        "tp2": f"The morning {word} has reached TP2 ({k_fmt(plan['tp2'])}).",
-        "sl": f"The morning {word} was stopped out at {k_fmt(plan['sl'])}.",
-        "be": f"The morning {word} took TP1, then closed the rest at entry.",
-        "cancelled": f"The morning {word} plan was cancelled before entry.",
-        "cancel_exit": f"The morning {word} was closed early as price broke the cancel level.",
-        "skipped": f"The morning {word} played out without a retrace (TP1 hit before entry).",
-    }.get(last)
-
-
-def tonight_news(now):
-    """High-impact USD events between now and 08:30 tomorrow, as a short phrase (None if none/unavailable)."""
-    try:
-        import econ_calendar
-        feed = http_get_json(econ_calendar.FEED_URL, timeout=20)
-        events = econ_calendar.todays_events(feed, now.astimezone(timezone.utc).replace(second=0, microsecond=0))
-    except Exception:  # noqa: BLE001 - the outlook is still useful without the news line
-        return None
-    end = (now + timedelta(days=1)).replace(hour=8, minute=30)
-    items = [f"{e['title']} ({'time TBD' if e['tentative'] else e['time'].astimezone(TZ).strftime('%H:%M')})"
-             for e in events if e["time"] < end]
-    return join_words(items[:4]) if items else None
-
-
-def build_us_post(a, data, now, state_dir=None):
-    """Short evening outlook for the US session: context since the morning + bias + levels."""
-    short = a["direction"] == "SHORT"
-    p, sig, price = a["primary"], a["sig"], a["price"]
-    start = now.replace(hour=8, minute=30, second=0, microsecond=0).timestamp()
-    since = [c for c in data["M15"] if c["t"] >= start] or data["M15"][-40:]
-    chg = (price / since[0]["o"] - 1) * 100
-    lo, hi = min(c["l"] for c in since), max(c["h"] for c in since)
-    h1, m15 = sig["H1"], sig["M15"]
-
-    context = [f"Since this morning BTC has moved {chg:+.1f}% to {k_fmt(price, 100)}, "
-               f"trading in a {k_fmt(lo, 100)}–{k_fmt(hi, 100)} range."]
-    status = morning_status(state_dir, data, now)
-    if status:
-        context.append(status)
-    context.append(f"H1 is {ema_position(h1)} (RSI {h1['rsi']:.0f}) and M15 is {ema_position(m15)} "
-                   f"with {momentum(m15)}.")
-    res, sup = a["res"], a["sup"]
-    if a["at_res"]:
-        context.append(f"Price is testing resistance at {k_fmt(res[1], 100)}.")
-    elif a["at_sup"]:
-        context.append(f"Price is testing support at {k_fmt(sup[1], 100)}.")
-    elif res and sup:
-        context.append(f"Key levels: resistance {k_fmt(res[1], 100)}, support {k_fmt(sup[1], 100)}.")
-
-    zone = zone_fmt(p["lo"], p["hi"])
-    if a["setup"] == "resistance":
-        plan = f"For the US session, favour a SHORT from resistance at {zone} once price shows rejection."
-    elif a["setup"] == "support":
-        plan = f"For the US session, favour a LONG from support at {zone} once price shows a bounce."
-    else:
-        plan = (f"For the US session, favour {'SHORT' if short else 'LONG'}: "
-                f"{'sell a rebound into' if short else 'buy a pullback into'} {zone} rather than chasing the move.")
-    plan += (f" Cancel the idea if an H1 candle closes {'above' if short else 'below'} {k_fmt(p['cancel'])}.")
-    news = tonight_news(now)
-
-    lines = [
-        f"🌙 <b>BTC — US SESSION OUTLOOK | {now:%b %d}</b>".upper().replace("<B>", "<b>").replace("</B>", "</b>"),
-        f"{'🔴' if short else '🟢'} <b>BIAS: {a['direction']}</b>",
-        "",
-        html.escape(" ".join(context)),
-        "",
-        html.escape(plan),
-        entry_line(p),
-    ]
-    if news:
-        lines += ["", f"⚠️ <b>Tonight:</b> {html.escape(news)} — expect volatility, avoid entries right before releases."]
-    lines += ["", "<i>Not financial advice. Manage your risk.</i>"]
     return "\n".join(lines)
 
 
@@ -803,18 +695,10 @@ def main():
     data, source = fetch_market()
     analysis = analyze(data)
     now = datetime.now(TZ)
-    if args.session == "us":
-        text = build_us_post(analysis, data, now, args.state_dir)
-        make_plan_image(data, analysis, now, args.chart_out, session="US SESSION")
-    else:
-        text = build_post(analysis, data, now)
-        make_plan_image(data, analysis, now, args.chart_out)
+    session = "US SESSION" if args.session == "us" else None
+    text = build_post(analysis, data, now, session)
+    make_plan_image(data, analysis, now, args.chart_out, session)
 
-    if args.dry_run and args.session == "us":
-        print(text)
-        words = len(re.sub(r"<[^>]+>", "", text).split())
-        print(f"\n[source {source}; {words} words; {visible_len(text)} chars; image saved to {args.chart_out}]")
-        return 0
     if args.dry_run:
         if args.state_dir:
             import plan_tracker
@@ -831,7 +715,7 @@ def main():
         return 2
     if args.state_dir and not args.no_track:
         import plan_tracker
-        try:  # a failed recap must never block the plan; at 19:00 the outlook itself reports the morning plan
+        try:  # a failed recap must never block the plan
             plan_tracker.run_recaps(args.state_dir, data["M15"], now, plan_tracker.make_sender(False),
                                     post=POST_PLAN_RECAPS and args.session == "asia", weekly=POST_WEEKLY_STATS and args.session == "asia")
         except Exception as e:  # noqa: BLE001

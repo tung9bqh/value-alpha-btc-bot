@@ -25,9 +25,7 @@ Không cần API key. Trọng số quyết định LONG/SHORT: H4 20%, H1 35%, M
 Tuỳ chỉnh qua biến môi trường: `SL_PCT` (mặc định `1.25`), `ALTCOIN_POOL` (danh sách coin để chọn ngẫu nhiên).
 
 ## Bài phiên Mỹ 19:00 (tự động, từ 04/11/2026; nghỉ tối thứ Bảy và Chủ nhật)
-- Ảnh plan M15 (nhãn **US SESSION**) + phân tích ngắn (~100–150 từ): giá đã đi bao nhiêu từ sáng, plan sáng ra sao,
-  vị trí so với EMA20/50/200 + RSI + động lượng, kháng cự/hỗ trợ, **nên Long/Short phiên Mỹ** kèm Entry/TP và
-  mốc huỷ, tin đỏ trong đêm (từ lịch kinh tế).
+- Cùng mẫu với bài 08:30 (bài viết và ảnh), tính lại theo giá lúc 19:00; tiêu đề ghi `(US SESSION)`, ảnh có nhãn US Session.
 - Plan sáng có hiệu lực **08:30 → 19:00**, plan phiên Mỹ **19:00 → 08:30** hôm sau (dùng khi tính kết quả).
 
 ## Theo dõi plan & thống kê
