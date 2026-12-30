@@ -10,8 +10,7 @@ qua TP1 tới TP2 và kịch bản huỷ; dưới cùng là 3 điều kiện và
 Chrome lỗi thì bot tự dùng ảnh matplotlib kiểu cũ, bài vẫn được đăng.
 
 **Bài viết (tiếng Anh)**:
-- `BTCUSDT UPDATE — <ngày>` và `PRIMARY BIAS: LONG/SHORT`
-- `MULTI-TIMEFRAME ANALYSIS`: 1 đoạn xâu chuỗi H4 → H1 → M30/M15 (vị trí so với EMA, hỗ trợ/kháng cự) + 1 dòng `Conclusion`
+- `BTCUSDT UPDATE — <ngày>` và `PRIMARY BIAS: LONG/SHORT`, ngay dưới là 1–2 câu kết luận đa khung (H4 → M15)
 - `KEY ZONE`: 1 kịch bản Primary (vùng hồi/điều chỉnh) và dòng `Entry zone | TP1 | TP2` (TP1 1%, TP2 1.6%).
   SL (1.25%) chỉ tính ngầm để đặt mốc huỷ và lưu kết quả, không đăng
 - `Cancel Scenario`: huỷ khi nến H1 đóng qua mốc huỷ

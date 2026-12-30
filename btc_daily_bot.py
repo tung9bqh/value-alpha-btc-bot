@@ -318,21 +318,10 @@ def momentum(sg):
     return "bearish momentum fading" if sg["macd_rising"] else "bearish momentum building"
 
 
-def mtf_summary(a, data):
-    """Short chained paragraph H4 -> H1 -> M30/M15 (price vs EMA20/50/200, key level) plus a conclusion."""
-    sig, price, short = a["sig"], a["price"], a["direction"] == "SHORT"
-    h4, h1, m30, m15 = (sig[tf] for tf in ("H4", "H1", "M30", "M15"))
-    chain = (f"H4 trades {ema_position(h4)}; H1 is {ema_position(h1)}; "
-             + (f"M30/M15 are {ema_position(m15)}" if ema_position(m30) == ema_position(m15)
-                else f"M30 is {ema_position(m30)} and M15 {ema_position(m15)}") + ".")
-    res, sup = a["res"], a["sup"]
-    if a["at_res"]:
-        chain += f" Price is testing resistance at {k_fmt(res[1], 100)}"
-    elif a["at_sup"]:
-        chain += f" Price is testing support at {k_fmt(sup[1], 100)}"
-    elif res and sup:
-        chain += f" Nearest resistance {k_fmt(res[1], 100)}, support {k_fmt(sup[1], 100)}"
-
+def conclusion_text(a):
+    """One or two sentences under the bias: how the timeframes line up and what to wait for."""
+    sig, short = a["sig"], a["direction"] == "SHORT"
+    h4, res, sup = sig["H4"], a["res"], a["sup"]
     want = "Bearish" if short else "Bullish"
     aligned = sum(sig[tf]["trend"] == want for tf in TIMEFRAMES)
     if a["setup"] == "resistance":
@@ -350,9 +339,9 @@ def mtf_summary(a, data):
     else:
         conclusion = "Signals are mixed and the bias is weak — trade smaller and only on clear confirmation."
     if a["setup"] == "trend" and ((a["at_res"] and not short) or (a["at_sup"] and short)):
-        lvl = res if a["at_res"] else sup
+        lvl = sup if short else res  # price can sit near both; the one in the plan's way is what matters
         conclusion += f" Price is pressing into {k_fmt(lvl[1], 100)}: let it {'pull back' if not short else 'bounce'} first."
-    return chain, conclusion
+    return conclusion
 
 
 kk_fmt = k_fmt
@@ -383,17 +372,12 @@ def build_post(a, data, now):
     elif not short and g < p["lo"]:
         why += f", while holding above the recent {k_fmt(g, 100)} low"
     alts = join_words([f"${c}" for c in pick_altcoins(now)])
-    chain, conclusion = mtf_summary(a, data)
 
     lines = [
         f"{'📉' if short else '📈'} <b>BTCUSDT UPDATE — {now:%B %d, %Y}</b>".upper().replace("<B>", "<b>").replace("</B>", "</b>"),
         "",
         f"{'🔴' if short else '🟢'} <b>PRIMARY BIAS: {a['direction']}</b>",
-        "",
-        "🔎 <b>MULTI-TIMEFRAME ANALYSIS</b>",
-        html.escape(chain),
-        "",
-        f"👉 <b>Conclusion:</b> {html.escape(conclusion)}",
+        html.escape(conclusion_text(a)),
         "",
         f"🎯 <b>KEY {a['direction']} ZONE</b>",
         "",
