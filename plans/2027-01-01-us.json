@@ -1,0 +1,35 @@
+{
+  "date": "2027-01-01",
+  "session": "us",
+  "posted_at": 1798804837,
+  "expires_at": 1798853400,
+  "direction": "LONG",
+  "lo": 49240,
+  "hi": 49340,
+  "entry": 49290.0,
+  "sl": 48673.88,
+  "tp1": 49782.9,
+  "tp2": 50078.64,
+  "cancel": 49067.4,
+  "message_ids": [
+    2116
+  ],
+  "alerts_sent": [],
+  "recap_sent": true,
+  "result": {
+    "status": "sl",
+    "r": -1.0,
+    "events": [
+      {
+        "t": 1798807500,
+        "kind": "entry",
+        "price": 49290.0
+      },
+      {
+        "t": 1798813800,
+        "kind": "sl",
+        "price": 48673.88
+      }
+    ]
+  }
+}

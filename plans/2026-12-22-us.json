@@ -1,0 +1,40 @@
+{
+  "date": "2026-12-22",
+  "session": "us",
+  "posted_at": 1797940845,
+  "expires_at": 1797989400,
+  "direction": "SHORT",
+  "lo": 45410,
+  "hi": 45500,
+  "entry": 45455.0,
+  "sl": 46023.19,
+  "tp1": 45000.45,
+  "tp2": 44727.72,
+  "cancel": 45639.06,
+  "message_ids": [
+    1955
+  ],
+  "alerts_sent": [],
+  "recap_sent": true,
+  "result": {
+    "status": "tp1_be",
+    "r": 0.39999824002534456,
+    "events": [
+      {
+        "t": 1797941700,
+        "kind": "entry",
+        "price": 45455.0
+      },
+      {
+        "t": 1797959700,
+        "kind": "tp1",
+        "price": 45000.45
+      },
+      {
+        "t": 1797968700,
+        "kind": "be",
+        "price": 45455.0
+      }
+    ]
+  }
+}

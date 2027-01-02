@@ -1,0 +1,30 @@
+{
+  "date": "2026-12-20",
+  "session": "us",
+  "posted_at": 1797768038,
+  "expires_at": 1797816600,
+  "direction": "LONG",
+  "lo": 46270,
+  "hi": 46360,
+  "entry": 46315.0,
+  "sl": 45736.06,
+  "tp1": 46778.15,
+  "tp2": 47056.04,
+  "cancel": 46120.1,
+  "message_ids": [
+    1923
+  ],
+  "alerts_sent": [],
+  "recap_sent": true,
+  "result": {
+    "status": "skipped",
+    "r": null,
+    "events": [
+      {
+        "t": 1797771600,
+        "kind": "skipped",
+        "price": 46778.15
+      }
+    ]
+  }
+}

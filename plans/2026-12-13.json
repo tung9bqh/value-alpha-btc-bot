@@ -1,0 +1,33 @@
+{
+  "date": "2026-12-13",
+  "session": "asia",
+  "posted_at": 1797125436,
+  "expires_at": 1797163200,
+  "direction": "LONG",
+  "lo": 47570,
+  "hi": 47670,
+  "entry": 47620.0,
+  "sl": 47024.75,
+  "tp1": 48096.2,
+  "tp2": 48381.92,
+  "cancel": 47371.3,
+  "message_ids": [
+    1815,
+    1816
+  ],
+  "alerts_sent": [
+    "skipped@1797132600"
+  ],
+  "recap_sent": true,
+  "result": {
+    "status": "skipped",
+    "r": null,
+    "events": [
+      {
+        "t": 1797132600,
+        "kind": "skipped",
+        "price": 48096.2
+      }
+    ]
+  }
+}

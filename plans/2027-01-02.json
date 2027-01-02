@@ -1,0 +1,20 @@
+{
+  "date": "2027-01-02",
+  "session": "asia",
+  "posted_at": 1798853434,
+  "expires_at": 1798891200,
+  "direction": "SHORT",
+  "lo": 47200,
+  "hi": 47300,
+  "entry": 47250.0,
+  "sl": 47840.62,
+  "tp1": 46777.5,
+  "tp2": 46494.0,
+  "cancel": 47445.36,
+  "message_ids": [
+    2117
+  ],
+  "alerts_sent": [],
+  "recap_sent": false,
+  "result": null
+}

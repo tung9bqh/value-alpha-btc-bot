@@ -1,0 +1,30 @@
+{
+  "date": "2027-01-01",
+  "session": "asia",
+  "posted_at": 1798767057,
+  "expires_at": 1798804800,
+  "direction": "SHORT",
+  "lo": 49290,
+  "hi": 49390,
+  "entry": 49340.0,
+  "sl": 49956.75,
+  "tp1": 48846.6,
+  "tp2": 48550.56,
+  "cancel": 49565.16,
+  "message_ids": [
+    2115
+  ],
+  "alerts_sent": [],
+  "recap_sent": true,
+  "result": {
+    "status": "time_exit",
+    "r": -0.16586947709769423,
+    "events": [
+      {
+        "t": 1798772400,
+        "kind": "entry",
+        "price": 49340.0
+      }
+    ]
+  }
+}
